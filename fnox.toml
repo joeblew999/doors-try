@@ -1,15 +1,12 @@
-# What deploying needs, kept in the system's keychain and never in the repo. Put each once on a machine:
-#
-#	fnox set CLOUDFLARE_API_TOKEN      a Cloudflare API token that may edit Tunnels, DNS and rules
-#	fnox set TF_VAR_cloudflare_account_id   the Cloudflare account's id
-#	fnox set TF_VAR_state_passphrase        any long random text: the key OpenTofu encrypts its state file with
+# What deploying needs, kept in the system's keychain and never in the repo (docs/deploy.md, "The Cloudflare token").
 [providers.keychain]
 type = "keychain"
 service = "fnox"
 
 [secrets]
-# Cloudflare's provider reads this one by its own name.
-CLOUDFLARE_API_TOKEN = { provider = "keychain", value = "CLOUDFLARE_API_TOKEN", description = "Cloudflare, for infra/" }
+# The API token infra/ runs with, made by cf's own browser login with only what infra/ needs. Cloudflare's provider
+# reads it by this name.
+CLOUDFLARE_API_TOKEN = { provider = "keychain", value = "DOORS_TRY_CLOUDFLARE_API_TOKEN", description = "Cloudflare, for infra/" }
 # OpenTofu reads a variable from TF_VAR_<its name>.
 TF_VAR_cloudflare_account_id = { provider = "keychain", value = "CLOUDFLARE_ACCOUNT_ID", description = "The Cloudflare account" }
 TF_VAR_state_passphrase = { provider = "keychain", value = "DOORS_TRY_TOFU_STATE_PASSPHRASE", description = "Key of infra's encrypted state file" }

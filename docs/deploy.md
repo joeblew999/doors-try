@@ -12,8 +12,8 @@ Kiri, your container engine (`docker build` runs on it), and then runs on [Fly](
 | Cloudflare: the tunnel, the hostname's route and DNS record (`infra/`) | Done |
 | The container on Fly (`deploy`, `deploy:tunnel`) | Done: doors-dev's starter answers at its real hostname, through Cloudflare, from Fly in Singapore, in about 0.1 s. Neither Fly app has a public address |
 | Cloudflare: rate limiting | Done: one rule for the apps' hostnames |
-| Cloudflare: static files cached, script injection off | Written and planned; waiting for two permissions on the API token |
-| The deploy check (`deploy:check`) | Done. It fails today on the static files, which is true: they are not cached yet |
+| Cloudflare: static files cached, script injection off | Done: two rules for the apps' hostnames |
+| The deploy check (`deploy:check`) | Done, and it passes: the page not cached, its script and stylesheet from Cloudflare's cache |
 | Access, Turnstile, R2, Workers on the same hostname | To do, below |
 
 ## How it fits together
@@ -33,13 +33,30 @@ Kiri, your container engine (`docker build` runs on it), and then runs on [Fly](
 
 ## Set it up
 
-Once on a machine, the secrets go in the keychain (`fnox.toml` says which):
+Once on a machine, three secrets go in the keychain; `fnox.toml` names them. Two are simple:
 
 ```sh
-fnox set CLOUDFLARE_API_TOKEN           # may edit Tunnels, DNS, Cache Rules and Config Rules on the domain
-fnox set TF_VAR_cloudflare_account_id
-fnox set TF_VAR_state_passphrase        # any long random text
+fnox set TF_VAR_cloudflare_account_id   # the Cloudflare account's id
+fnox set TF_VAR_state_passphrase        # any long random text: openssl rand -base64 36 | fnox set TF_VAR_state_passphrase
 ```
+
+### The Cloudflare token
+
+`infra/` runs with an API token of its own, and nobody makes or edits it by hand: `cf`, Cloudflare's command line,
+makes it with its own browser login (`cf auth login`, once on a machine), and it goes straight into the keychain.
+
+```sh
+cf user tokens permission-groups list          # the ids of the permissions below
+cf zones list --name <your domain>             # the domain's id and the account's
+cf user tokens create --name "doors-try infra" --policies @policies.json   # its "value" is the token
+fnox set -k DOORS_TRY_CLOUDFLARE_API_TOKEN CLOUDFLARE_API_TOKEN            # paste it, or pipe it in
+```
+
+`policies.json` allows, on the account: Cloudflare Tunnel Write, Access: Apps and Policies Write, Turnstile Sites
+Write, Workers R2 Storage Write. And on the one domain: Zone Read, DNS Write, Cache Settings Write, Config Settings
+Write, Zone WAF Write, Workers Routes Write. That is everything on this page and nothing else. `cf`'s login can make
+a token but not list or delete one, so this is a step done once, not a task: remove an old token in Cloudflare's
+dashboard.
 
 Your domain and hostnames go in `infra/apps.auto.tfvars`, copied from `infra/apps.example.tfvars`. That file and the
 state file are yours and are not committed. The state file exists on this machine only: back it up, or the tunnel
@@ -84,8 +101,11 @@ subscription is for your own machine only ([The chat](chat.md)).
   no caching of its own files unless a rule takes the cookie off them. `infra/` has that rule: a Cache Response Rule
   for static file extensions on the apps' hostnames. The app's own cache headers still decide what is kept, so what
   Doors marks private stays uncached.
-- **The plan caught a missing permission before anything changed.** Cloudflare answered 403 to the dry run of the two
-  rules: the API token has no "Cache Rules" and "Config Rules" permission.
+- **The plan caught a missing permission before anything changed.** Cloudflare answered 403 to the dry run of two
+  rules, because the token first used could not write cache or configuration rules. Hence the token of its own
+  above.
+- **With the rule in, the script and stylesheet come from Cloudflare's cache** (`cf-cache-status: HIT`), carry no
+  cookie, and the page still sets one.
 - **The page is right by default**: `no-cache`, a cookie, `cf-cache-status: DYNAMIC`, HTTP/3 offered.
 
 ## The checklist
@@ -93,10 +113,9 @@ subscription is for your own machine only ([The chat](chat.md)).
 - [x] **Proxy, TLS, HTTP/3, the DNS record**: the tunnel's route for the hostname.
 - [x] **Only Cloudflare reaches the server**: the tunnel. On Fly the app gets no public address.
 - [x] **The app's pages not cached**: Cloudflare's default. Proven by `deploy:check`.
-- [ ] **Static files cached**: the rule in `infra/` that takes the cookie off them. Waiting for the "Cache Rules"
-      permission. `deploy:check` fails until it is in.
-- [ ] **Script injection off** (Rocket Loader, email obfuscation, which can break Doors' page script): the rule in
-      `infra/` for the apps' hostnames. Waiting for the "Config Rules" permission.
+- [x] **Static files cached**: the rule in `infra/` that takes the cookie off them. Proven by `deploy:check`.
+- [x] **Script injection off** (Rocket Loader, email obfuscation, which can break Doors' page script): the rule in
+      `infra/` for the apps' hostnames.
 - [x] **The container on Fly**: `mise run deploy <project>`, the image `pack` builds, pushed by Kiri, a volume for
       `/data`, no public address, and the tunnel's connector as a Fly app of its own (`mise run deploy:tunnel`).
 - [x] **Rate limiting**: the rule in `infra/`. The Free plan has one rule per domain, counted by IP over 10 seconds,
