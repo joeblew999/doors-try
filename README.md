@@ -34,8 +34,9 @@ The counter is marked for the AI in `segments/root/counter.go`: `neui.Space` say
 ## Pages: GoX and plain Go
 
 Doors pages are normally `.gox` files (HTML inside Go), with the Go made from each beside it, `.x.go`, committed.
-Making that Go again needs the `gox` program, which isn't pure Go: its formatter is Rust. So pages changed here are
-written in plain Go instead, with `h/` (`h.El("button", doors.AClick{...}, "Add")`), and their `.gox` is gone:
+Making that Go again needs the `gox` program, which isn't pure Go: its parser is tree-sitter (C, through cgo) and its
+formatter is Rust, so even `gox gen` can't be built with Go alone (tried 2026-11-29 on gox v0.4.0). So pages changed
+here are written in plain Go instead, with `h/` (`h.El("button", doors.AClick{...}, "Add")`), and their `.gox` is gone:
 
 - plain Go: `app.go` (the page shell and the chat) and `segments/root/counter.go`
 - still GoX: `components/` and the other pages in `segments/root/`. Changing one means `gox fmt` then `gox gen`, with
