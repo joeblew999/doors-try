@@ -91,6 +91,29 @@ resource "cloudflare_ruleset" "cache_response" {
   }]
 }
 
+# Doors has no rate limiting of its own. The Free plan has one rule for the whole domain, counted by IP over 10
+# seconds, so this is that rule, for the apps' hostnames only. Every Doors interaction is a request and an open page
+# asks again every 15 seconds, so the limit is far above a person's use: it is there to stop a flood.
+resource "cloudflare_ruleset" "ratelimit" {
+  count   = length(local.hostnames) > 0 ? 1 : 0
+  zone_id = data.cloudflare_zone.this.id
+  name    = "doors-try"
+  kind    = "zone"
+  phase   = "http_ratelimit"
+  rules = [{
+    ref         = "doors_try_flood"
+    description = "doors-try: at most 300 requests in 10 seconds from one address"
+    expression  = "http.host in {${join(" ", [for h in local.hostnames : "\"${h}\""])}}"
+    action      = "block"
+    ratelimit = {
+      characteristics     = ["cf.colo.id", "ip.src"]
+      period              = 10
+      requests_per_period = 300
+      mitigation_timeout  = 10
+    }
+  }]
+}
+
 # What cloudflared runs with.
 data "cloudflare_zero_trust_tunnel_cloudflared_token" "doors" {
   account_id = var.cloudflare_account_id
