@@ -9,6 +9,7 @@ time you save, and gives a Neui app its chat on your Claude subscription. It nev
 
 ## Pages
 
+- [Verdict](verdict.md): can this stack build everything a web app needs? What it covers, what it leaves to you, and what it can't do.
 - [Getting started](getting-started.md): from nothing to a running project you are editing.
 - [Tasks](tasks.md): every `mise run` task.
 - [The chat](chat.md): how a Neui app's chat runs on Claude Code, and how fast it is.
