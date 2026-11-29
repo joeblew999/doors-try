@@ -1,0 +1,25 @@
+// Package components holds reusable UI components shared across pages.
+package components
+
+import (
+	"github.com/doors-dev/doors"
+	"github.com/doors-dev/gox"
+)
+
+// NotFound renders the 404 fallback page.
+// The app uses it as a doors.RouteBind leaf, so it receives the current
+// doors.Location value and re-renders whenever the unmatched URL changes. It:
+//   - Sets the HTTP response status to 404 (initial render only)
+//   - Sets the page title to "Not Found"
+//   - Displays the unmatched path
+//
+// Note: title and status tags can be rendered anywhere in the tree;
+// Doors moves <title> into <head> and applies Status to the response.
+elem NotFound(l doors.Location) {
+	~(doors.Status(404))
+	<title>Not Found</title>
+	<h1>Not Found</h1>
+	<p>
+		Page `~(l.Path())` not found. 
+	</p>
+}
