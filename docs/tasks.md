@@ -1,0 +1,21 @@
+# Tasks
+
+All in `mise.toml`, each one line. A `<project>` is `owner/repo`, then the app's folder when it isn't the repo's root.
+Projects live in `$SRC`, which is `<GOPATH>/src/github.com`.
+
+| Task | What it does | Needs first |
+|---|---|---|
+| `mise run load <project>` | `git clone` into `$SRC/<owner>/<repo>`, unless it is there already | |
+| `mise run gen <project>` | `gox gen`, with the gox version the project's `go.mod` requires | `load` |
+| `mise run build <project>` | Builds the app, to check it builds | `gen` |
+| `mise run run <project>` | Runs the app, started with `claudecode` so a Neui app has its chat | `gen`, `claudecode` |
+| `mise run dev <project>` | `run` under `mise watch`: again on each saved `.gox`, `.go` or web file, but not the generated `.x.go` | `load` |
+| `mise run list` | The projects in `$SRC` whose `go.mod` requires a doors-dev module | |
+| `mise run unload <project>` | Removes the clone, unless it has changes or commits not pushed | |
+| `mise run claudecode` | Builds `cmd/claudecode` into `.bin/`, when its source changed | |
+| `mise run check` | This repo's Go: `go vet` and the tests | |
+
+"Needs first" is the task's `depends`: mise runs those before it.
+
+`mise watch` prints `killed by SIGTERM` and `task failed` each time it restarts the app. That is the old run being
+stopped, not an error.

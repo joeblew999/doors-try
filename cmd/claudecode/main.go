@@ -22,7 +22,7 @@ import (
 	"strconv"
 	"syscall"
 
-	"github.com/joeblew999/doors-try/claudecode"
+	"github.com/joeblew999/doors-try/internal/claudecode"
 	"neui.dev/provider/claude"
 )
 

@@ -59,7 +59,7 @@ run = 'd="$SRC/$(echo {{usage.project}} | cut -d/ -f1-2)"; cd "$d" && [ -z "$(gi
 
 [tasks.claudecode]
 description = "Build claudecode (cmd/claudecode), which gives a Neui app its chat on Claude Code through GENERIC_URL"
-sources = ["go.mod", "go.sum", "claudecode/*.go", "cmd/claudecode/*.go"]
+sources = ["go.mod", "go.sum", "internal/claudecode/*.go", "cmd/claudecode/*.go"]
 outputs = [".bin/claudecode"]
 run = "go build -o .bin/claudecode ./cmd/claudecode"
 

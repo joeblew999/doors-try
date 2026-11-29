@@ -1,0 +1,26 @@
+# doors-try
+
+A workbench for developing any project built on [doors-dev](https://github.com/doors-dev)'s stack: Doors (web apps
+in Go, with the page's state on the server), GoX (its page templates) and Neui (an AI in a chat that works the app's
+pages). It exists to find out, on real projects, whether that stack is good for building web apps.
+
+Each project is its own GitHub repo. The workbench clones it where all your repos live, runs it, runs it again each
+time you save, and gives a Neui app its chat on your Claude subscription. It never changes a project's code.
+
+## Pages
+
+- [Getting started](getting-started.md): from nothing to a running project you are editing.
+- [Tasks](tasks.md): every `mise run` task.
+- [The chat](chat.md): how a Neui app's chat runs on Claude Code, and how fast it is.
+- [Rules](rules.md): the working rules for this repo.
+
+## What is where
+
+| Name | Where | What it is |
+|---|---|---|
+| The tasks | `mise.toml` | The whole workbench: `load`, `gen`, `build`, `run`, `dev`, `list`, `unload` ([Tasks](tasks.md)) |
+| The tools | `mise.toml`, `mise.lock` | Go and watchexec, pinned. A project's gox is the version its own `go.mod` requires |
+| A project | `<GOPATH>/src/github.com/<owner>/<repo>` | A clone of its GitHub repo, next to all your other repos; not part of this repo |
+| claudecode | `cmd/claudecode`, `internal/claudecode` | Serves Claude Code as an OpenAI-style server, so a Neui app's chat needs no API key ([The chat](chat.md)) |
+| Its build | `.bin/claudecode` | Built by the `claudecode` task when its source changes; not committed |
+| CI | `.github/workflows/ci.yml` | Runs `mise run check`, then `mise run build doors-dev/doors-starter` |
