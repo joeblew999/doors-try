@@ -14,7 +14,7 @@ import (
 )
 
 // Doors and Neui test themselves, so this repo tests only what it adds on top of them: the counter's markers for the
-// AI (segments/root/counter.gox) and the Claude Code provider (claudecode/). Written as doors-skill's testing guide
+// AI (segments/root/counter.gox) and the Claude Code provider (neui-claudecode). Written as doors-skill's testing guide
 // says (https://github.com/doors-dev/doors-skill, references/23-testing.md): a real app, a real browser, the user's
 // actions, and a wait for what the page shows.
 

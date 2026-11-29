@@ -12,7 +12,7 @@ import (
 	"github.com/doors-dev/doors"
 	"github.com/doors-dev/gox"
 	"github.com/joeblew999/doors-try/assets"
-	"github.com/joeblew999/doors-try/claudecode"
+	claudecode "github.com/joeblew999/neui-claudecode"
 	"neui.dev"
 	"neui.dev/provider/claude"
 )

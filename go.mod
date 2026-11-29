@@ -6,6 +6,7 @@ require (
 	github.com/doors-dev/doors v0.19.4
 	github.com/doors-dev/gox v0.4.0
 	github.com/go-rod/rod v0.116.2
+	github.com/joeblew999/neui-claudecode v0.2.0
 	neui.dev v0.5.0
 )
 

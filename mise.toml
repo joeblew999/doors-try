@@ -8,13 +8,11 @@ go = "1.27.4"
 "github:doors-dev/gox" = "0.4.0"
 # Keeps ANTHROPIC_API_KEY (fnox.toml) in the system's keychain, out of the shell and the repo.
 "github:jdx/fnox" = "1.50.0"
+# Runs the site in the background while you're in this folder (pitchfork.toml). No Windows build.
+"github:jdx/pitchfork" = { version = "2.36.0", os = ["macos", "linux"] }
 
 [settings]
 lockfile_platforms = ["linux-x64", "linux-arm64", "macos-arm64", "macos-x64", "windows-x64", "windows-arm64"]
-
-[tasks.dev]
-description = "The site on http://localhost:8080 (PORT sets another), with the chat on Claude Code or ANTHROPIC_API_KEY"
-run = "fnox exec -- go run ."
 
 [tasks.gen]
 description = "Format the .gox pages and make their .x.go again: run after changing a .gox"
