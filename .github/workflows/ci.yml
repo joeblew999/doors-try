@@ -1,5 +1,5 @@
-# The same tasks as on your machine: mise installs what mise.toml pins (as mise.lock says), then runs them. Chrome is
-# already on GitHub's runner. There is no ANTHROPIC_API_KEY here, so TestAgent is skipped.
+# The same task as on your machine: mise installs what mise.toml pins (as mise.lock says), then runs it. CI checks
+# the build only: the one test, TestAgent, needs Claude, which CI doesn't have.
 name: CI
 
 on:
@@ -11,10 +11,9 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
       - run: mise run check
-      - run: mise run test

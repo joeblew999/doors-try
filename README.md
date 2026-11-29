@@ -4,19 +4,18 @@ Trying [Doors](https://github.com/doors-dev/doors), a Go web framework where the
 [Neui](https://github.com/doors-dev/neui), its AI agent that works the page with you, with Claude. Started from
 [doors-starter](https://github.com/doors-dev/doors-starter).
 
-You need [mise](https://mise.jdx.dev) and [Google Chrome](https://www.google.com/chrome/) (for the tests). mise
-installs the rest at the versions `mise.toml` pins: Go, [gox](https://github.com/doors-dev/gox) and
+You need [mise](https://mise.jdx.dev). It installs the rest at the versions `mise.toml` pins: Go, [gox](https://github.com/doors-dev/gox) and
 [fnox](https://github.com/jdx/fnox).
 
 ```sh
 mise install
 mise run dev     # the site on http://localhost:8080 (PORT sets another port)
-mise run test    # every test, in Chrome
+mise run test    # TestAgent: Claude sets the counter from the chat, in a browser
 mise run check   # every .x.go matches its .gox, everything formatted, go vet clean
 mise run gen     # after changing a .gox: format it and make its .x.go again
 ```
 
-GitHub's CI runs `mise run check` and `mise run test`, nothing else.
+GitHub's CI runs `mise run check`, nothing else: the one test needs Claude, which CI doesn't have.
 
 ## The chat
 
@@ -42,6 +41,14 @@ Pages are `.gox` files (HTML inside Go). `gox gen` makes the Go for each, the `.
 `go build` needs no gox. Never edit a `.x.go` by hand: change the `.gox` and run `mise run gen`; `mise run check` (and
 CI) fails if they don't match. Editors: the [GoX extension for VS Code](https://github.com/doors-dev/vscode-gox).
 
+## Tests
+
+Doors and Neui test themselves, so this repo tests only what it adds: the counter's markers for the AI and
+`claudecode/`. That is one test, `TestAgent`, written as [doors-skill](https://github.com/doors-dev/doors-skill)'s
+testing guide says: a real app, a real browser, the user's actions, and a wait for what the page shows.
+
+For Claude Code, install doors-skill once (`./install.sh claude` in its clone) and use `/doors` for any change here.
+
 ## What's where
 
 - `main.go`: starts the server and picks the AI (`provider()`). `newApp()` is the whole site, which the tests serve too.
@@ -52,8 +59,8 @@ CI) fails if they don't match. Editors: the [GoX extension for VS Code](https://
 - `claudecode/`: Neui's chat on Claude Code (`claude -p`): the conversation goes in as text, and the answer and
   tool calls come back as JSON.
 - `assets/`: the stylesheet and favicon, built into the program.
-- `main_test.go`: opens the site in Chrome. `TestCounter` clicks Add twice and waits for 2; `TestChat` opens the
-  chat; `TestAgent` asks Claude to set the counter to 10 and waits for 10 (about 12 s through Claude Code).
+- `main_test.go`: `TestAgent` opens the site in Rod's Chromium (downloaded on first use), asks Claude in the chat to
+  set the counter to 10, and waits for `#count` to show 10, about 12 s through Claude Code.
 - `mise.toml`, `mise.lock`: the tools and tasks. `fnox.toml`: the one secret.
 
 ## Versions

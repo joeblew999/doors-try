@@ -58,8 +58,15 @@ func (c counter) Main() gox.Elem {
 					}
 					__e = __c.Close(); if __e != nil { return }
 				return })); if __e != nil { return }
+				__e = __c.Init("span"); if __e != nil { return }
+				{
 //line counter.gox:43
-				__e = __c.Any(c.state.Bind(c.count)); if __e != nil { return }
+					__e = __c.Set("id", "count"); if __e != nil { return }
+					__e = __c.Submit(); if __e != nil { return }
+//line counter.gox:43
+					__e = __c.Any(c.state.Bind(c.count)); if __e != nil { return }
+				}
+				__e = __c.Close(); if __e != nil { return }
 			}
 			__e = __c.Close(); if __e != nil { return }
 		return })); if __e != nil { return }

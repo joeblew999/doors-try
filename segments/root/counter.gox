@@ -40,7 +40,7 @@ elem (c counter) Main() {
 			Add
 		</button>
 		~// Bind subscribes to state changes and rerenders only this fragment.
-		~(c.state.Bind(c.count))
+		<span id="count">~(c.state.Bind(c.count))</span>
 	</div>
 }
 

@@ -1,46 +1,26 @@
 package main
 
 import (
+	"fmt"
 	"net/http/httptest"
+	"os"
 	"testing"
 	"time"
 
 	"github.com/doors-dev/doors"
 	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/launcher"
-	"neui.dev"
-	"neui.dev/provider/claude"
+	"github.com/go-rod/rod/lib/proto"
 )
 
-// TestCounter opens the home page in Google Chrome, clicks Add twice, and waits for the page to show 2.
-// The click goes to the Go server and the new count comes back from it, so this tests Doors end to end.
-func TestCounter(t *testing.T) {
-	page := open(t, nil)
-	page.MustElementR("h1", "Landing")
+// Doors and Neui test themselves, so this repo tests only what it adds on top of them: the counter's markers for the
+// AI (segments/root/counter.gox) and the Claude Code provider (claudecode/). Written as doors-skill's testing guide
+// says (https://github.com/doors-dev/doors-skill, references/23-testing.md): a real app, a real browser, the user's
+// actions, and a wait for what the page shows.
 
-	add := page.MustElementR("button", "Add")
-	add.MustClick()
-	page.MustElementR("body", "Add 1")
-	add.MustClick()
-	page.MustElementR("body", "Add 2")
-}
-
-// TestChat runs the site with Claude set, and checks Neui's chat button is on the page and opens the chat. No message
-// is sent, so Claude is never asked anything and the key and address needn't work.
-func TestChat(t *testing.T) {
-	ai, err := claude.New(claude.Conf{Model: claude.Haiku55}, claude.WithAPIKey("unused"), claude.WithBaseURL("http://127.0.0.1:9"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	page := open(t, []doors.With{neui.WithProvider(ai)})
-
-	page.MustElement(".nechat-launcher").MustClick()
-	page.MustElementR("body", "How can I help?")
-}
-
-// TestAgent asks Claude, in the chat, to set the counter to 10, and waits for the page to show 10. It runs whenever
-// main.go's provider() finds Claude: an ANTHROPIC_API_KEY (mise run test takes it from fnox) or Claude Code signed in
-// on this machine. With neither, as in CI, it is skipped.
+// TestAgent asks Claude, in Neui's chat, to set the counter to 10, and waits for the page to show 10. It runs when
+// main.go's provider() finds Claude (an ANTHROPIC_API_KEY, or Claude Code signed in on this machine), and is skipped
+// otherwise, as in CI.
 func TestAgent(t *testing.T) {
 	ai, err := provider()
 	if err != nil {
@@ -50,25 +30,54 @@ func TestAgent(t *testing.T) {
 		t.Skip("no Claude: no ANTHROPIC_API_KEY and no Claude Code (claude)")
 	}
 	page := open(t, ai)
-	page.MustElementR("body", "Click!")
+	page.Timeout(30 * time.Second).MustElement("#count").MustWait(`() => this.textContent.includes("Click!")`)
 
 	page.MustElement(".nechat-launcher").MustClick()
 	page.MustElement(`textarea[aria-label="Message"]`).MustInput("Set the counter to 10.")
 	page.MustElement(`button[aria-label="Send"]:not([disabled])`).MustClick()
-	page.Timeout(3*time.Minute).MustElementR("body", "Add 10")
+
+	// Each chat turn is one model call (about 4 s through Claude Code), and the AI may take a few.
+	page.Timeout(3 * time.Minute).MustElement("#count").MustWait(`() => this.textContent.trim() === "10"`)
 }
 
-// open serves the site and opens its home page in Google Chrome. Both close when the test ends.
+// open serves the site with a random Doors server ID, so tests never share cookies, and opens its home page in the
+// Chromium Rod downloads on first use (about 300 MB, in ~/.cache/rod). Both close when the test ends.
 func open(t *testing.T, ai []doors.With) *rod.Page {
 	t.Helper()
-	site := httptest.NewServer(newApp(ai))
+	site := httptest.NewServer(newApp(append(ai, doors.WithID(doors.IDRand()))))
 	t.Cleanup(site.Close)
 
-	chrome, found := launcher.LookPath()
-	if !found {
-		t.Fatal("Google Chrome not found: install it from https://www.google.com/chrome/")
+	l := launcher.New()
+	if os.Getenv("CI") != "" {
+		l = l.NoSandbox(true) // Linux CI has no sandbox for Chromium
 	}
-	browser := rod.New().ControlURL(launcher.New().Bin(chrome).MustLaunch()).MustConnect()
+	browser := rod.New().ControlURL(l.MustLaunch()).MustConnect()
 	t.Cleanup(browser.MustClose)
-	return browser.MustPage(site.URL).MustWaitLoad()
+
+	page := browser.MustPage("")
+	var failed string
+	wait := page.Timeout(30*time.Second).EachEvent(
+		func(e *proto.NetworkResponseReceived) bool {
+			if e.Response.URL == site.URL+"/" && e.Response.Status >= 400 {
+				failed = fmt.Sprintf("http %d: %s", e.Response.Status, e.Response.URL)
+				return true
+			}
+			return false
+		},
+		// Only the page itself: Doors' own script cancels some of its fetches on every load (net::ERR_ABORTED).
+		func(e *proto.NetworkLoadingFailed) bool {
+			if e.Type != proto.NetworkResourceTypeDocument {
+				return false
+			}
+			failed = "page failed: " + e.ErrorText
+			return true
+		},
+		func(*proto.PageLoadEventFired) bool { return true },
+	)
+	page.MustNavigate(site.URL + "/")
+	wait()
+	if failed != "" {
+		t.Fatal(failed)
+	}
+	return page
 }

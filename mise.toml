@@ -25,5 +25,5 @@ description = "Every .x.go matches its .gox, everything is formatted, go vet is 
 run = "gox gen -check ./... && gox fmt -check ./... && go vet ./..."
 
 [tasks.test]
-description = "Every test, in Google Chrome; TestAgent too when Claude Code or ANTHROPIC_API_KEY is there"
+description = "TestAgent, in a browser: needs Claude Code or ANTHROPIC_API_KEY, else it is skipped"
 run = "fnox exec -- go test ./..."
