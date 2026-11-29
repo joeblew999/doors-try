@@ -10,10 +10,6 @@
 
 [tools]
 go = "1.27.4"
-# GoX's program, for this repo's own pages; a project's pages use the gox version its go.mod requires (gen).
-"github:doors-dev/gox" = "0.4.0"
-# Keeps ANTHROPIC_API_KEY (fnox.toml) in the system's keychain, out of the shell and the repo.
-"github:jdx/fnox" = "1.50.0"
 # Runs a task again when files change: mise watch, in dev.
 watchexec = "2.5.1"
 # Gives a Neui app its chat on Claude Code, unchanged: run starts each app with it (GENERIC_URL).
@@ -36,6 +32,12 @@ usage = 'arg "<project>" help="owner/repo, then the app folder if it is not the 
 depends = ["load {{usage.project}}"]
 run = 'cd "$SRC/{{usage.project}}" && mise x "github:doors-dev/gox@$(go list -m github.com/doors-dev/gox | sed "s/.* v//")" -- gox gen ./...'
 
+[tasks.build]
+description = "Build a project's app, to check it builds"
+usage = 'arg "<project>" help="owner/repo, then the app folder if it is not the repo root"'
+depends = ["gen {{usage.project}}"]
+run = 'cd "$SRC/{{usage.project}}" && go build -o /dev/null .'
+
 [tasks.run]
 description = "Run a project's app; a Neui app gets its chat on Claude Code, unless you set a provider"
 usage = 'arg "<project>" help="owner/repo, then the app folder if it is not the repo root"'
@@ -56,11 +58,3 @@ run = 'for m in "$SRC"/*/*/go.mod; do grep -q github.com/doors-dev/ "$m" && dirn
 description = "Remove a project's clone, unless it has changes or commits not pushed"
 usage = 'arg "<project>" help="owner/repo"'
 run = 'd="$SRC/$(echo {{usage.project}} | cut -d/ -f1-2)"; cd "$d" && [ -z "$(git status --porcelain)$(git log --branches --not --remotes --oneline)" ] && rm -rf "$d" && echo "removed $d" || echo "$d has changes or commits not pushed: left as it is"'
-
-[tasks.check]
-description = "This repo: every .x.go matches its .gox, everything is formatted, go vet is clean"
-run = "gox gen -check ./... && gox fmt -check ./... && go vet ./..."
-
-[tasks.test]
-description = "This repo: TestAgent, in a browser; needs Claude Code or ANTHROPIC_API_KEY, else it is skipped"
-run = "fnox exec -- go test ./..."

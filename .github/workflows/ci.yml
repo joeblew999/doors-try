@@ -1,5 +1,4 @@
-# The same task as on your machine: mise installs what mise.toml pins (as mise.lock says), then runs it. CI checks
-# the build only: the one test, TestAgent, needs Claude, which CI doesn't have.
+# The workbench's own tasks, as on your machine: load doors-dev's starter, generate its pages with its gox, build it.
 name: CI
 
 on:
@@ -11,9 +10,9 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
-      - run: mise run check
+      - run: mise run build doors-dev/doors-starter
