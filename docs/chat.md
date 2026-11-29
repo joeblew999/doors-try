@@ -23,13 +23,15 @@ servers, skills and your settings are all off.
 
 ## How fast
 
-Measured on Neui's back office demo with Claude Haiku 5.5 (2026-11-29). `claudecode` prints each turn's time.
+Measured on Neui's back office demo with Claude Haiku 5.5 (2026-11-29), from Send until the agent has finished.
+`claudecode` prints each turn's time.
 
-- One turn takes 1.2 to 2.3 seconds, nearly all of it the model's own time; about 95% of a turn's input is cached.
-- A plain reply is one turn.
-- A question the AI has to work the pages for takes one turn per step. "How many customers do we have?" took 8 steps
-  (open the customers page, read it, go to page 2, ...) and 15 seconds. How many steps it takes is Neui's and the
-  model's doing.
+- One turn takes 1 to 2.5 seconds, nearly all of it the model's own time; about 95% of a turn's input is cached.
+- A plain reply is one turn: "Hello, what can you do here?" took 2.8 seconds.
+- A question the AI has to work the pages for takes one turn per step. "How many orders are there in total?" took
+  11.5 seconds, and "Which customer has spent the most?" 15.5 seconds: it read every page of the orders table. Its
+  first line ("I'll open the customers list...") shows after the first turn. How many steps it takes is Neui's and
+  the model's doing.
 
 ## For your own use only
 
