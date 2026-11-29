@@ -1,14 +1,17 @@
-// Command claudecode serves Claude Code (claude -p) as an OpenAI-style chat server, so a Neui app's chat runs on
-// your Claude subscription with no change to its code: Neui's generic provider talks to it through GENERIC_URL.
+// Command claudecode serves Claude Code (claude -p) as an OpenAI-style chat server, so an app's AI runs on your Claude
+// subscription with no change to its code: the app is started with its own settings pointing at the server.
 //
-//	claudecode run -- go run .   start the server on a free port, run the command with GENERIC_URL set, stop
-//	                             both together
-//	claudecode serve [addr]      just the server, on addr (default 127.0.0.1:8770)
+//	claudecode run [-env file]... -- go run .   start the server on a free port, run the command with the settings
+//	                                            in the files, stop both together
+//	claudecode serve [addr]                     just the server, on addr (default 127.0.0.1:8770)
 //
-// run sets GENERIC_URL, GENERIC_MODEL, GENERIC_CONTEXT and SIMPLE_SCHEMAS only when none of GENERIC_URL,
-// ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY and DEEPSEEK_API_KEY is set, so a provider you chose wins.
-// NEUI_CLAUDECODE_MODEL picks the model as claude --model takes it (default haiku). For your own use only: it listens on
-// 127.0.0.1.
+// A settings file says which of an app's settings get the server's address: NAME=value lines, where {chat} stands
+// for the address, and # starts a comment. A file that isn't there is skipped. A setting you have set yourself is
+// left as it is. Nothing is served or set when you have chosen a provider yourself: one of ANTHROPIC_API_KEY,
+// OPENAI_API_KEY, GEMINI_API_KEY or DEEPSEEK_API_KEY is set.
+//
+// NEUI_CLAUDECODE_MODEL picks the model as claude --model takes it (default haiku). For your own use only: the server
+// listens on 127.0.0.1.
 package main
 
 import (
@@ -19,7 +22,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
-	"strconv"
+	"strings"
 	"syscall"
 
 	"github.com/joeblew999/doors-try/internal/claudecode"
@@ -36,6 +39,8 @@ func main() {
 		os.Exit(1)
 	}
 }
+
+const usage = "usage: claudecode run [-env file]... -- <command>... | claudecode serve [addr]"
 
 func cli(args []string) error {
 	alias := os.Getenv("NEUI_CLAUDECODE_MODEL")
@@ -58,18 +63,29 @@ func cli(args []string) error {
 		}
 		fmt.Fprintf(os.Stderr, "claudecode: Claude Code (%s) as an OpenAI-style server on http://%s/v1\n", alias, l.Addr())
 		return http.Serve(l, p.OpenAI())
-	case len(args) >= 3 && args[0] == "run" && args[1] == "--":
-		return run(alias, args[2:])
+	case len(args) >= 1 && args[0] == "run":
+		var files []string
+		rest := args[1:]
+		for len(rest) >= 2 && rest[0] == "-env" {
+			files, rest = append(files, rest[1]), rest[2:]
+		}
+		if len(rest) < 2 || rest[0] != "--" {
+			return errors.New(usage)
+		}
+		return run(alias, files, rest[1:])
 	}
-	return errors.New("usage: claudecode run -- <command>... | claudecode serve [addr]")
+	return errors.New(usage)
 }
 
-// run starts the server on a free port and runs the command with GENERIC_URL pointing at it, unless another provider
-// is set. The command gets the signals this process gets; when it ends, so does the server.
-func run(alias string, command []string) error {
+// providerKeys are the keys that mean you chose a provider yourself.
+var providerKeys = []string{"ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "DEEPSEEK_API_KEY"}
+
+// run starts the server on a free port and runs the command with the files' settings pointing at it, unless you
+// chose a provider. The command gets the signals this process gets; when it ends, so does the server.
+func run(alias string, files, command []string) error {
 	env := os.Environ()
 	chosen := false
-	for _, k := range []string{"GENERIC_URL", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "DEEPSEEK_API_KEY"} {
+	for _, k := range providerKeys {
 		if os.Getenv(k) != "" {
 			chosen = true
 		}
@@ -85,13 +101,25 @@ func run(alias string, command []string) error {
 			}
 			p.Log = func(format string, args ...any) { fmt.Fprintf(os.Stderr, format+"\n", args...) }
 			go func() { _ = http.Serve(l, p.OpenAI()) }()
-			env = append(env,
-				"GENERIC_URL=http://"+l.Addr().String()+"/v1",
-				"GENERIC_MODEL="+claude.Haiku55.Name,
-				"GENERIC_CONTEXT="+strconv.Itoa(claude.Haiku55.Context),
-				"SIMPLE_SCHEMAS=1",
-			)
-			fmt.Fprintf(os.Stderr, "claudecode: the chat runs on Claude Code (%s), on your subscription\n", alias)
+			var set []string
+			for _, file := range files {
+				text, err := os.ReadFile(file)
+				if errors.Is(err, os.ErrNotExist) {
+					continue
+				}
+				if err != nil {
+					return err
+				}
+				more, err := settings(string(text), "http://"+l.Addr().String()+"/v1", os.LookupEnv)
+				if err != nil {
+					return fmt.Errorf("%s: %w", file, err)
+				}
+				env = append(env, more...)
+				for _, kv := range more {
+					set = append(set, strings.SplitN(kv, "=", 2)[0])
+				}
+			}
+			fmt.Fprintf(os.Stderr, "claudecode: AI on Claude Code (%s), on your subscription; set %s\n", alias, strings.Join(set, ", "))
 		}
 	}
 	cmd := exec.Command(command[0], command[1:]...)
@@ -108,4 +136,26 @@ func run(alias string, command []string) error {
 		}
 	}()
 	return cmd.Wait()
+}
+
+// settings is a settings file's NAME=value lines as environment entries, with {chat} replaced by the server's
+// address. A setting that is already set (isSet) is left out, so what you set yourself wins.
+func settings(text, chat string, isSet func(string) (string, bool)) ([]string, error) {
+	var env []string
+	for n, line := range strings.Split(text, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		name, value, ok := strings.Cut(line, "=")
+		name = strings.TrimSpace(name)
+		if !ok || name == "" || strings.ContainsAny(name, " \t") {
+			return nil, fmt.Errorf("line %d: want NAME=value, got %q", n+1, line)
+		}
+		if _, set := isSet(name); set {
+			continue
+		}
+		env = append(env, name+"="+strings.ReplaceAll(strings.TrimSpace(value), "{chat}", chat))
+	}
+	return env, nil
 }

@@ -8,7 +8,7 @@ Projects live in `$SRC`, which is `<GOPATH>/src/github.com`.
 | `mise run load <project>` | `git clone` into `$SRC/<owner>/<repo>`, unless it is there already | |
 | `mise run gen <project>` | `gox gen`, with the gox version the project's `go.mod` requires. mise installs that release and the task runs its `gox` file directly, as gox's older releases (v0.1.x) ship it not marked executable | `load` |
 | `mise run build <project>` | Builds the app, to check it builds | `gen` |
-| `mise run run <project>` | Runs the app, started with `claudecode` so a Neui app has its chat | `gen`, `claudecode` |
+| `mise run run <project>` | Runs the app, started with `claudecode` and the project's settings (`projects/*.env`), so its AI runs on Claude Code | `gen`, `claudecode` |
 | `mise run dev <project>` | `run` under `mise watch`: again on each saved `.gox`, `.go` or web file, but not the generated `.x.go` | `load` |
 | `mise run list` | The projects in `$SRC` whose `go.mod` requires a doors-dev module | |
 | `mise run unload <project>` | Removes the clone, unless it has changes or commits not pushed | |

@@ -21,6 +21,7 @@ A project is `owner/repo`, then the app's folder when the app isn't at the repo'
 
 ```sh
 mise run dev doors-dev/neui/examples/business-systems/backoffice   # http://localhost:8095
+mise run dev sfzorin/morning30                                     # a real app, with its AI coach: http://localhost:8080
 ```
 
 ## Change it

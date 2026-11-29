@@ -37,10 +37,10 @@ depends = ["gen {{usage.project}}"]
 run = 'cd "$SRC/{{usage.project}}" && go build -o /dev/null .'
 
 [tasks.run]
-description = "Run a project's app; a Neui app gets its chat on Claude Code, unless you set a provider"
+description = "Run a project's app, with its AI on Claude Code (projects/*.env), unless you set a provider"
 usage = 'arg "<project>" help="owner/repo, then the app folder if it is not the repo root"'
 depends = ["gen {{usage.project}}", "claudecode"]
-run = 'cd "$SRC/{{usage.project}}" && exec "{{config_root}}/.bin/claudecode" run -- go run .'
+run = 'cd "$SRC/{{usage.project}}" && exec "{{config_root}}/.bin/claudecode" run -env "{{config_root}}/projects/default.env" -env "{{config_root}}/projects/$(echo {{usage.project}} | cut -d/ -f1-2).env" -- go run .'
 
 [tasks.dev]
 description = "Run a project's app, and again each time you save a .gox, .go or web file"
@@ -58,7 +58,7 @@ usage = 'arg "<project>" help="owner/repo"'
 run = 'd="$SRC/$(echo {{usage.project}} | cut -d/ -f1-2)"; cd "$d" && [ -z "$(git status --porcelain)$(git log --branches --not --remotes --oneline)" ] && rm -rf "$d" && echo "removed $d" || echo "$d has changes or commits not pushed: left as it is"'
 
 [tasks.claudecode]
-description = "Build claudecode (cmd/claudecode), which gives a Neui app its chat on Claude Code through GENERIC_URL"
+description = "Build claudecode (cmd/claudecode), the chat server that puts a project's AI on Claude Code"
 sources = ["go.mod", "go.sum", "internal/claudecode/*.go", "cmd/claudecode/*.go"]
 outputs = [".bin/claudecode"]
 run = "go build -o .bin/claudecode ./cmd/claudecode"

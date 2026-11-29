@@ -2,16 +2,19 @@
 
 Decided 2026-11-29, on Doors v0.19.4, GoX v0.4.0 and Neui v0.5.0.
 
-**No, not everything. It builds the interactive pages of a web app very well, and leaves most of the rest to plain
-Go. It cannot run on Cloudflare Workers or any serverless platform, and one person writes all of it.**
+**It does not do everything, but it is worth building on.** It builds the interactive pages of a web app very well
+and leaves the rest to plain Go, and a real product shows that the rest is small. It cannot run on Cloudflare Workers
+or any serverless platform, and one person writes all of it.
 
-It is a good base for an internal tool or back office with signed-in users, on an always-on server. It is not a base
-for a public content site, anything that must run on Workers, or a product that needs a public API first.
+The first version of this page said not to build a product on it. Reading
+[morning30](https://github.com/sfzorin/morning30), the one outside app built on Doors, changed that: see
+[What a real app shows](#what-a-real-app-shows).
 
 ## What this rests on
 
-- **Run in this workbench:** doors-dev's starter, Neui's back office example and the tutorial's lesson 9 app (search
-  from SQLite, a routed page, charts). All ran unchanged. A saved `.gox` showed in an open page about 3 seconds later.
+- **Run in this workbench:** doors-dev's starter, Neui's back office example, the tutorial's lesson 9 app (search
+  from SQLite, a routed page, charts) and morning30. All ran unchanged. A saved `.gox` showed in an open page about
+  3 seconds later.
 - **Read, not run:** all of doors-dev's own documentation (the 24 reference files of doors-skill, Doors' and GoX's
   READMEs and release notes, Neui's docs), the source where the docs were unclear, doors-caddy, and each repo's
   history, issues and releases on GitHub.
@@ -68,8 +71,29 @@ for a public content site, anything that must run on Workers, or a product that 
 - Thorough docs, a large test suite, Apache-2.0 and MIT with nothing closed, and every breaking change comes with a
   table of old to new.
 
+## What a real app shows
+
+[morning30](https://github.com/sfzorin/morning30) (Apache-2.0) is a workout app by one person, live at morning30.com,
+and the only project outside doors-dev that GitHub shows importing Doors.
+
+- **Its whole UI is 16 `.gox` files, 4,111 lines**: settings, the workout, programs, the coach, sign-in and the rest.
+  Everything else in the repo is the product itself: 50 programs, the database, translations, public pages.
+- **The parts Doors leaves out were small for him**: sign-in is about 8 KB of code, translations about 32 KB.
+- **It has an AI that works with the app, without Neui**: a coach in a chat that edits your program through a few
+  tools, with an undo. About 57 KB of his own code on plain Doors. It ran here on Claude Code through the workbench
+  ([The chat](chat.md)) and passed his own benchmark, 8 of 8.
+- **It runs as one Docker container** with a SQLite file, behind Caddy and Cloudflare's proxy. So "not on Cloudflare"
+  means not on Workers; Cloudflare in front of one always-on container is how it is served.
+- **It is pinned to Doors v0.13.9**, six minor releases back, and still shipping. Pinning is how he lives with the
+  breaking changes. The price shows when you want something newer: Neui needs the current Doors, and moving his
+  pages there means rewriting 45 template blocks and the router by hand.
+
 ## What to do with this
 
-To take it further, build one real internal tool on it, with sign-in, a database and validated forms: those are the
-parts Doors leaves to you, and where its cost will show. Pin Doors, GoX and the gox program together, and expect to
-spend time on each upgrade.
+Build on it for an app-like product with signed-in users: pages in GoX, the rest in plain Go, hosted as one always-on
+container behind Cloudflare, with Doors, GoX and the gox program pinned together. For an AI in the app there are two
+routes: Neui, which works the pages you mark but is a month old, or a chat with a few tools of your own on plain
+Doors, as morning30 does. morning30 is the reference for how such an app is laid out.
+
+It is still not for a public content site, anything that must run on Workers, or a product that needs a public API
+first, and it still rests on one maintainer.
