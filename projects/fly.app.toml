@@ -1,0 +1,15 @@
+# Any Doors app on Fly (mise run deploy): one always-on machine with a volume at /data, and no public address. The
+# tunnel reaches it on Fly's private network, at http://<app>.internal:8080. The app's name is given with --app.
+primary_region = "sin"
+
+[env]
+  PORT = "8080"
+
+[mounts]
+  source = "data"
+  destination = "/data"
+  initial_size = "1gb"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

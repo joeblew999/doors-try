@@ -9,11 +9,11 @@ Kiri, your container engine (`docker build` runs on it), and then runs on [Fly](
 | Part | State |
 |---|---|
 | Build and run any app's container locally (`pack`, `up`, `down`) | Done, proven on morning30 and doors-dev's starter |
-| Cloudflare: the tunnel, the hostname's route and DNS record (`infra/`) | Done: doors-dev's starter answers at its real hostname, through Cloudflare, from a container on this Mac |
+| Cloudflare: the tunnel, the hostname's route and DNS record (`infra/`) | Done |
+| The container on Fly (`deploy`, `deploy:tunnel`) | Done: doors-dev's starter answers at its real hostname, through Cloudflare, from Fly in Singapore, in about 0.1 s. Neither Fly app has a public address |
+| Cloudflare: rate limiting | Done: one rule for the apps' hostnames |
 | Cloudflare: static files cached, script injection off | Written and planned; waiting for two permissions on the API token |
 | The deploy check (`deploy:check`) | Done. It fails today on the static files, which is true: they are not cached yet |
-| The container on Fly (`deploy`) | To do. Needs `fly auth login` |
-| Cloudflare: rate limiting | Done: one rule for the apps' hostnames |
 | Access, Turnstile, R2, Workers on the same hostname | To do, below |
 
 ## How it fits together
@@ -48,13 +48,21 @@ and records have to be imported again.
 ```sh
 mise run infra:plan                          # what would change on Cloudflare
 mise run infra:apply                         # make those changes
-mise run up doors-dev/doors-starter          # the app's container, here
-mise run tunnel                              # the tunnel's connector, here: the app answers at its real hostname
+fly auth login                               # once on a machine
+mise run deploy:tunnel                       # the tunnel's connector, on Fly, as doors-try-tunnel
+mise run deploy doors-dev/doors-starter      # the app, on Fly, as doors-try-doors-starter
 mise run deploy:check https://<hostname>     # prove it
 ```
 
-While `tunnel` runs, the app is on the internet, served from this machine. `docker rm -f doors-try-tunnel` takes it
-off again.
+An app's name on Fly is `doors-try-<the project's last folder>`, and that is its key in `infra/apps.auto.tfvars`,
+which is how the tunnel finds it. `projects/fly.app.toml` is every app's Fly settings: one always-on machine in
+Singapore (`sin`), 256 MB, a 1 GB volume at `/data`, and no public address. `projects/fly.tunnel.toml` is the
+connector's. Each is a small machine on your Fly account, billed by Fly. A deploy restarts the app, so every open
+page reloads.
+
+To try the same thing from your machine first, `mise run up <project>` and `mise run tunnel` run the app and the
+connector here under Kiri, and the app answers at its real hostname from this machine until you stop them
+(`docker rm -f doors-try-tunnel`).
 
 ## On your machine
 
@@ -89,8 +97,8 @@ subscription is for your own machine only ([The chat](chat.md)).
       permission. `deploy:check` fails until it is in.
 - [ ] **Script injection off** (Rocket Loader, email obfuscation, which can break Doors' page script): the rule in
       `infra/` for the apps' hostnames. Waiting for the "Config Rules" permission.
-- [ ] **The container on Fly**: `mise run deploy <project>`, the image `pack` builds, a volume for `/data`, no public
-      address, and the tunnel's connector as a Fly app of its own.
+- [x] **The container on Fly**: `mise run deploy <project>`, the image `pack` builds, pushed by Kiri, a volume for
+      `/data`, no public address, and the tunnel's connector as a Fly app of its own (`mise run deploy:tunnel`).
 - [x] **Rate limiting**: the rule in `infra/`. The Free plan has one rule per domain, counted by IP over 10 seconds,
       so it is that rule, for the apps' hostnames only: at most 300 requests in 10 seconds from one address. Every
       Doors interaction is a request, so the limit is far above a person's use and is there to stop a flood. It uses

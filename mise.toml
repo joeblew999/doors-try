@@ -79,6 +79,16 @@ run = "fnox exec -- tofu -chdir=infra plan -input=false -out=plan.tfplan"
 description = "Make the changes infra:plan showed, and only those"
 run = "fnox exec -- tofu -chdir=infra apply -input=false plan.tfplan && rm -f infra/plan.tfplan"
 
+[tasks.deploy]
+description = "Run a project's container on Fly, as doors-try-<app>: one machine, a volume at /data, no public address"
+usage = 'arg "<project>" help="owner/repo, then the app folder if it is not the repo root"'
+depends = ["pack {{usage.project}}"]
+run = 'n=$(basename {{usage.project}}); fly apps create "doors-try-$n" >/dev/null 2>&1 || true; fly deploy --app "doors-try-$n" --config projects/fly.app.toml --image "doors-try/$n" --local-only --ha=false && echo "doors-try-$n is deployed; a deploy restarts the app, so every open page reloads"'
+
+[tasks."deploy:tunnel"]
+description = "Run the tunnel's connector on Fly, as doors-try-tunnel, with the tunnel's token from infra/"
+run = 'fly apps create doors-try-tunnel >/dev/null 2>&1 || true; printf "TUNNEL_TOKEN=%s\n" "$(fnox exec -- tofu -chdir=infra output -raw tunnel_token)" | fly secrets import --app doors-try-tunnel --stage && fly deploy --app doors-try-tunnel --config projects/fly.tunnel.toml --ha=false'
+
 [tasks."deploy:check"]
 description = "Prove what Cloudflare does with a deployed app: the page not cached, its scripts and styles cached"
 usage = 'arg "<address>" help="the app, such as https://app.example.com"'

@@ -1,0 +1,14 @@
+# The tunnel's connector on Fly (mise run deploy:tunnel): cloudflared, which dials out to Cloudflare and passes each
+# hostname's requests to its app on Fly's private network. It has no public address. Its token is the secret
+# TUNNEL_TOKEN, from infra/.
+primary_region = "sin"
+
+[build]
+  image = "cloudflare/cloudflared:2026.11.2"
+
+[processes]
+  app = "tunnel --no-autoupdate run"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

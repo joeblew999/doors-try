@@ -16,6 +16,8 @@ Projects live in `$SRC`, which is `<GOPATH>/src/github.com`.
 | `mise run infra:plan` | Shows what `infra/` would change on Cloudflare, and keeps that plan | |
 | `mise run infra:apply` | Makes the changes the plan showed, and only those | `infra:plan`, by hand |
 | `mise run tunnel` | Runs the tunnel's connector here, so containers `up` started answer at their real hostnames | |
+| `mise run deploy:tunnel` | Runs the tunnel's connector on Fly, as `doors-try-tunnel` | `infra:apply`, by hand |
+| `mise run deploy <project>` | Runs the project's container on Fly, as `doors-try-<app>`: one machine, a volume, no public address | `pack` |
 | `mise run deploy:check <address>` | Proves the page is not cached and its scripts and styles are | |
 | `mise run list` | The projects in `$SRC` whose `go.mod` requires a doors-dev module | |
 | `mise run unload <project>` | Removes the clone, unless it has changes or commits not pushed | |

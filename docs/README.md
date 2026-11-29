@@ -20,8 +20,9 @@ time you save, and puts an app's AI on your Claude subscription. It never change
 
 | Name | Where | What it is |
 |---|---|---|
-| The tasks | `mise.toml` | The whole workbench: `load`, `gen`, `build`, `run`, `dev`, `pack`, `up`, `down`, `infra:plan`, `infra:apply`, `tunnel`, `deploy:check`, `list`, `unload` ([Tasks](tasks.md)) |
+| The tasks | `mise.toml` | The whole workbench: `load`, `gen`, `build`, `run`, `dev`, `pack`, `up`, `down`, `infra:plan`, `infra:apply`, `tunnel`, `deploy`, `deploy:tunnel`, `deploy:check`, `list`, `unload` ([Tasks](tasks.md)) |
 | The tools | `mise.toml`, `mise.lock` | Go, watchexec, flyctl, OpenTofu and fnox, pinned. A project's gox is the version its own `go.mod` requires |
+| Fly's settings | `projects/fly.app.toml`, `projects/fly.tunnel.toml` | Every app's machine on Fly, and the tunnel connector's ([Deploying](deploy.md)) |
 | The default image | `projects/Dockerfile` | How any Doors app becomes a container, for a project with no Dockerfile of its own ([Deploying](deploy.md)) |
 | A project | `<GOPATH>/src/github.com/<owner>/<repo>` | A clone of its GitHub repo, next to all your other repos; not part of this repo |
 | claudecode | `cmd/claudecode`, `internal/claudecode` | Serves Claude Code as an OpenAI-style server, so an app's AI needs no API key ([The chat](chat.md)) |
