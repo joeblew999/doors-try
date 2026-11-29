@@ -15,6 +15,15 @@ A project is `owner/repo`, then the app's folder when it isn't the repo's root. 
 `.gox`, `.go` or web file and the app is generated, built and restarted, and an open page shows the change by itself,
 about 3 s later.
 
+A Neui app gets its chat on your Claude subscription through Claude Code, with no change to its code:
+`run` starts it with [neui-claudecode](https://github.com/joeblew999/neui-claudecode), which serves Claude Code as an
+OpenAI-style server and points the app's `GENERIC_URL` at it. For your own use only. A provider you set yourself
+(`ANTHROPIC_API_KEY`, `GENERIC_URL`, ...) wins.
+
+```sh
+mise run dev doors-dev/neui/examples/business-systems/backoffice   # Neui's demo, as published: http://localhost:8095
+```
+
 ## This repo's own app
 
 The Doors starter with Neui's chat on the counter: `mise run dev joeblew999/doors-try`, on http://localhost:8080.
@@ -44,12 +53,6 @@ The counter is marked for the AI in `segments/root/counter.gox`: `neui.Space` sa
 Pages are `.gox` files (HTML inside Go). `gox gen` makes the Go for each, the `.x.go` beside it, which is committed so
 `go build` needs no gox. Never edit a `.x.go` by hand: change the `.gox` and `mise run dev` regenerates it; `mise run check` (and
 CI) fails if they don't match. Editors: the [GoX extension for VS Code](https://github.com/doors-dev/vscode-gox).
-
-## More projects
-
-- [neui-backoffice](https://github.com/joeblew999/neui-backoffice): Neui's own demo, a shop admin app, which shows
-  what Neui is for far better than a counter. 
-- [neui-claudecode](https://github.com/joeblew999/neui-claudecode): the chat on Claude Code, used by both.
 
 ## Tests
 

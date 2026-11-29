@@ -16,6 +16,8 @@ go = "1.27.4"
 "github:jdx/fnox" = "1.50.0"
 # Runs a task again when files change: mise watch, in dev.
 watchexec = "2.5.1"
+# Gives a Neui app its chat on Claude Code, unchanged: run starts each app with it (GENERIC_URL).
+"go:github.com/joeblew999/neui-claudecode/cmd/neui-claudecode" = "0.3.0"
 
 [env]
 SRC = { value = "{{ exec(command='go env GOPATH') }}/src/github.com", tools = true }
@@ -35,10 +37,10 @@ depends = ["load {{usage.project}}"]
 run = 'cd "$SRC/{{usage.project}}" && mise x "github:doors-dev/gox@$(go list -m github.com/doors-dev/gox | sed "s/.* v//")" -- gox gen ./...'
 
 [tasks.run]
-description = "Run a project's app"
+description = "Run a project's app; a Neui app gets its chat on Claude Code, unless you set a provider"
 usage = 'arg "<project>" help="owner/repo, then the app folder if it is not the repo root"'
 depends = ["gen {{usage.project}}"]
-run = 'cd "$SRC/{{usage.project}}" && exec go run .'
+run = 'cd "$SRC/{{usage.project}}" && exec neui-claudecode run -- go run .'
 
 [tasks.dev]
 description = "Run a project's app, and again each time you save a .gox, .go or web file"
