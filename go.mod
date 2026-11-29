@@ -2,8 +2,6 @@ module github.com/joeblew999/doors-try
 
 go 1.27.1
 
-toolchain go1.27.4
-
 require (
 	github.com/doors-dev/doors v0.19.4
 	github.com/doors-dev/gox v0.4.0

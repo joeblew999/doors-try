@@ -1,0 +1,29 @@
+# Everything this repo is built with, at these versions, on every machine and in CI: mise install. mise.lock says
+# what each download must be. CI runs only these tasks.
+#
+# Go is pinned here, not by go.mod: go.mod's go line is only the oldest Go the code builds with.
+[tools]
+go = "1.27.4"
+# GoX's program: gox gen makes each .gox page's .x.go, gox fmt formats both. Its releases are built for every system.
+"github:doors-dev/gox" = "0.4.0"
+# Keeps ANTHROPIC_API_KEY (fnox.toml) in the system's keychain, out of the shell and the repo.
+"github:jdx/fnox" = "1.50.0"
+
+[settings]
+lockfile_platforms = ["linux-x64", "linux-arm64", "macos-arm64", "macos-x64", "windows-x64", "windows-arm64"]
+
+[tasks.dev]
+description = "The site on http://localhost:8080 (PORT sets another), with the chat when ANTHROPIC_API_KEY is in fnox"
+run = "fnox exec -- go run ."
+
+[tasks.gen]
+description = "Format the .gox pages and make their .x.go again: run after changing a .gox"
+run = "gox fmt ./... && gox gen ./..."
+
+[tasks.check]
+description = "Every .x.go matches its .gox, everything is formatted, go vet is clean"
+run = "gox gen -check ./... && gox fmt -check ./... && go vet ./..."
+
+[tasks.test]
+description = "Every test, in Google Chrome; TestAgent too when ANTHROPIC_API_KEY is in fnox"
+run = "fnox exec -- go test ./..."

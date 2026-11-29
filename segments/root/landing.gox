@@ -12,7 +12,7 @@ import (
 elem Landing(p doors.Source[path.Root]) {
 	<title>Landing</title>
 	<h1>Landing</h1>
-	
+
 	~counter{
 		state: doors.NewSource(0),
 	}

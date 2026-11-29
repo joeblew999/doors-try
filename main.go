@@ -8,15 +8,12 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"strconv"
 
 	"github.com/doors-dev/doors"
 	"github.com/doors-dev/gox"
 	"github.com/joeblew999/doors-try/assets"
 	"neui.dev"
-	"neui.dev/api"
 	"neui.dev/provider/claude"
-	"neui.dev/provider/generic"
 )
 
 func main() {
@@ -48,42 +45,16 @@ func newApp(ai []doors.With) http.Handler {
 	return app
 }
 
-// provider is the AI the chat talks to, from the environment you run the site in:
-//
-//	ANTHROPIC_API_KEY=...   Claude Haiku 5.5
-//	GENERIC_URL=...         any server with OpenAI's chat API: llama.cpp or Ollama on your machine, or OpenRouter.
-//	                        GENERIC_MODEL names the model, GENERIC_KEY is its key if it needs one, GENERIC_CONTEXT its
-//	                        window in tokens. It works the page the way you do, one step at a time (Neui's assistant
-//	                        tier), as small models do that best.
-//
-// With neither, it returns nil and the site runs with no chat. The key stays in your shell: nothing is saved.
+// provider is the AI the chat talks to: Claude Haiku 5.5 when ANTHROPIC_API_KEY is set (mise run dev and mise run
+// test take it from fnox), and nil with no key, so the site runs with no chat.
 func provider() ([]doors.With, error) {
-	switch {
-	case os.Getenv("GENERIC_URL") != "":
-		window := 0
-		if v := os.Getenv("GENERIC_CONTEXT"); v != "" {
-			n, err := strconv.Atoi(v)
-			if err != nil {
-				return nil, err
-			}
-			window = n
-		}
-		p, err := generic.New(generic.Conf{
-			Model:   api.Model{Name: cmp.Or(os.Getenv("GENERIC_MODEL"), "local"), Context: window},
-			BaseURL: os.Getenv("GENERIC_URL"),
-		}, generic.WithAPIKey(os.Getenv("GENERIC_KEY")))
-		if err != nil {
-			return nil, err
-		}
-		return []doors.With{neui.WithProvider(p), neui.WithTier(neui.TierAssistant)}, nil
-	case os.Getenv("ANTHROPIC_API_KEY") != "":
-		p, err := claude.New(claude.Conf{Model: claude.Haiku55})
-		if err != nil {
-			return nil, err
-		}
-		return []doors.With{neui.WithProvider(p)}, nil
-	default:
-		log.Print("no AI set (ANTHROPIC_API_KEY or GENERIC_URL), so no chat")
+	if os.Getenv("ANTHROPIC_API_KEY") == "" {
+		log.Print("no ANTHROPIC_API_KEY (fnox set ANTHROPIC_API_KEY), so no chat")
 		return nil, nil
 	}
+	p, err := claude.New(claude.Conf{Model: claude.Haiku55})
+	if err != nil {
+		return nil, err
+	}
+	return []doors.With{neui.WithProvider(p)}, nil
 }

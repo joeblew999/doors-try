@@ -9,8 +9,7 @@ import (
 	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/launcher"
 	"neui.dev"
-	"neui.dev/api"
-	"neui.dev/provider/generic"
+	"neui.dev/provider/claude"
 )
 
 // TestCounter opens the home page in Google Chrome, clicks Add twice, and waits for the page to show 2.
@@ -26,27 +25,24 @@ func TestCounter(t *testing.T) {
 	page.MustElementR("body", "Add 2")
 }
 
-// TestChat runs the site with an AI set, and checks Neui's chat button is on the page and opens the chat. No message
-// is sent, so the AI is never asked anything and its address needn't answer.
+// TestChat runs the site with Claude set, and checks Neui's chat button is on the page and opens the chat. No message
+// is sent, so Claude is never asked anything and the key and address needn't work.
 func TestChat(t *testing.T) {
-	ai, err := generic.New(generic.Conf{Model: api.Model{Name: "unused"}, BaseURL: "http://127.0.0.1:9/v1"})
+	ai, err := claude.New(claude.Conf{Model: claude.Haiku55}, claude.WithAPIKey("unused"), claude.WithBaseURL("http://127.0.0.1:9"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	page := open(t, []doors.With{neui.WithProvider(ai), neui.WithTier(neui.TierAssistant)})
+	page := open(t, []doors.With{neui.WithProvider(ai)})
 
 	page.MustElement(".nechat-launcher").MustClick()
 	page.MustElementR("body", "How can I help?")
 }
 
-// TestAgent asks the AI, in the chat, to set the counter to 10, and waits for the page to show 10. It needs a real
-// model, so it runs only when one is set as main.go's provider() reads it (GENERIC_URL or ANTHROPIC_API_KEY), and
-// is skipped otherwise, as in CI:
-//
-//	GENERIC_URL=http://localhost:11434/v1 GENERIC_MODEL=qwen3:8b GENERIC_CONTEXT=32768 go test -run TestAgent -v
+// TestAgent asks Claude, in the chat, to set the counter to 10, and waits for the page to show 10. It runs when
+// ANTHROPIC_API_KEY is set (mise run test takes it from fnox), and is skipped otherwise, as in CI.
 func TestAgent(t *testing.T) {
-	if os.Getenv("GENERIC_URL") == "" && os.Getenv("ANTHROPIC_API_KEY") == "" {
-		t.Skip("no AI set: GENERIC_URL or ANTHROPIC_API_KEY")
+	if os.Getenv("ANTHROPIC_API_KEY") == "" {
+		t.Skip("no ANTHROPIC_API_KEY: fnox set ANTHROPIC_API_KEY")
 	}
 	ai, err := provider()
 	if err != nil {

@@ -1,4 +1,5 @@
-# Runs go test ./..., the same command as on your machine. Go comes from go.mod; Chrome is already on GitHub's runner.
+# The same tasks as on your machine: mise installs what mise.toml pins (as mise.lock says), then runs them. Chrome is
+# already on GitHub's runner. There is no ANTHROPIC_API_KEY here, so TestAgent is skipped.
 name: CI
 
 on:
@@ -14,7 +15,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: go.mod
-      - run: go test ./...
+      - uses: jdx/mise-action@v5
+      - run: mise run check
+      - run: mise run test
