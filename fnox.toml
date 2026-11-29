@@ -2,7 +2,7 @@
 #
 #	fnox set ANTHROPIC_API_KEY
 #
-# Without it the site runs with no chat and TestAgent is skipped (as in CI).
+# Optional: without it the chat runs on Claude Code (claude -p) when that is installed and signed in.
 [providers.keychain]
 type = "keychain"
 service = "fnox"

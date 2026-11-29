@@ -13,7 +13,7 @@ go = "1.27.4"
 lockfile_platforms = ["linux-x64", "linux-arm64", "macos-arm64", "macos-x64", "windows-x64", "windows-arm64"]
 
 [tasks.dev]
-description = "The site on http://localhost:8080 (PORT sets another), with the chat when ANTHROPIC_API_KEY is in fnox"
+description = "The site on http://localhost:8080 (PORT sets another), with the chat on Claude Code or ANTHROPIC_API_KEY"
 run = "fnox exec -- go run ."
 
 [tasks.gen]
@@ -25,5 +25,5 @@ description = "Every .x.go matches its .gox, everything is formatted, go vet is 
 run = "gox gen -check ./... && gox fmt -check ./... && go vet ./..."
 
 [tasks.test]
-description = "Every test, in Google Chrome; TestAgent too when ANTHROPIC_API_KEY is in fnox"
+description = "Every test, in Google Chrome; TestAgent too when Claude Code or ANTHROPIC_API_KEY is there"
 run = "fnox exec -- go test ./..."

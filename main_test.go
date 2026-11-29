@@ -2,8 +2,8 @@ package main
 
 import (
 	"net/http/httptest"
-	"os"
 	"testing"
+	"time"
 
 	"github.com/doors-dev/doors"
 	"github.com/go-rod/rod"
@@ -38,15 +38,16 @@ func TestChat(t *testing.T) {
 	page.MustElementR("body", "How can I help?")
 }
 
-// TestAgent asks Claude, in the chat, to set the counter to 10, and waits for the page to show 10. It runs when
-// ANTHROPIC_API_KEY is set (mise run test takes it from fnox), and is skipped otherwise, as in CI.
+// TestAgent asks Claude, in the chat, to set the counter to 10, and waits for the page to show 10. It runs whenever
+// main.go's provider() finds Claude: an ANTHROPIC_API_KEY (mise run test takes it from fnox) or Claude Code signed in
+// on this machine. With neither, as in CI, it is skipped.
 func TestAgent(t *testing.T) {
-	if os.Getenv("ANTHROPIC_API_KEY") == "" {
-		t.Skip("no ANTHROPIC_API_KEY: fnox set ANTHROPIC_API_KEY")
-	}
 	ai, err := provider()
 	if err != nil {
 		t.Fatal(err)
+	}
+	if ai == nil {
+		t.Skip("no Claude: no ANTHROPIC_API_KEY and no Claude Code (claude)")
 	}
 	page := open(t, ai)
 	page.MustElementR("body", "Click!")
@@ -54,7 +55,7 @@ func TestAgent(t *testing.T) {
 	page.MustElement(".nechat-launcher").MustClick()
 	page.MustElement(`textarea[aria-label="Message"]`).MustInput("Set the counter to 10.")
 	page.MustElement(`button[aria-label="Send"]:not([disabled])`).MustClick()
-	page.MustElementR("body", "Add 10")
+	page.Timeout(3*time.Minute).MustElementR("body", "Add 10")
 }
 
 // open serves the site and opens its home page in Google Chrome. Both close when the test ends.

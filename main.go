@@ -12,6 +12,7 @@ import (
 	"github.com/doors-dev/doors"
 	"github.com/doors-dev/gox"
 	"github.com/joeblew999/doors-try/assets"
+	"github.com/joeblew999/doors-try/claudecode"
 	"neui.dev"
 	"neui.dev/provider/claude"
 )
@@ -21,8 +22,10 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	addr := ":" + cmp.Or(os.Getenv("PORT"), "8080")
-	log.Printf("doors-try on http://localhost%s", addr)
+	// This machine only: the chat may run on your own Claude subscription, which is for you alone.
+	port := cmp.Or(os.Getenv("PORT"), "8080")
+	addr := "127.0.0.1:" + port
+	log.Printf("doors-try on http://localhost:%s", port)
 	if err := http.ListenAndServe(addr, newApp(ai)); err != nil {
 		log.Fatal(err)
 	}
@@ -45,16 +48,25 @@ func newApp(ai []doors.With) http.Handler {
 	return app
 }
 
-// provider is the AI the chat talks to: Claude Haiku 5.5 when ANTHROPIC_API_KEY is set (mise run dev and mise run
-// test take it from fnox), and nil with no key, so the site runs with no chat.
+// provider is the AI the chat talks to, Claude Haiku 5.5, reached one of two ways:
+//
+//	ANTHROPIC_API_KEY set     the Claude API with that key (mise run dev and mise run test take it from fnox)
+//	Claude Code installed     claude -p on this machine, on the subscription Claude Code is signed in with
+//
+// With neither, it returns nil and the site runs with no chat.
 func provider() ([]doors.With, error) {
-	if os.Getenv("ANTHROPIC_API_KEY") == "" {
-		log.Print("no ANTHROPIC_API_KEY (fnox set ANTHROPIC_API_KEY), so no chat")
-		return nil, nil
+	if os.Getenv("ANTHROPIC_API_KEY") != "" {
+		p, err := claude.New(claude.Conf{Model: claude.Haiku55})
+		if err != nil {
+			return nil, err
+		}
+		log.Print("chat: Claude Haiku 5.5 on the Claude API (ANTHROPIC_API_KEY)")
+		return []doors.With{neui.WithProvider(p)}, nil
 	}
-	p, err := claude.New(claude.Conf{Model: claude.Haiku55})
-	if err != nil {
-		return nil, err
+	if p, err := claudecode.New("haiku", claude.Haiku55); err == nil {
+		log.Print("chat: Claude Haiku 5.5 through Claude Code (claude -p), on its subscription")
+		return []doors.With{neui.WithProvider(p)}, nil
 	}
-	return []doors.With{neui.WithProvider(p)}, nil
+	log.Print("no ANTHROPIC_API_KEY and no Claude Code (claude), so no chat")
+	return nil, nil
 }

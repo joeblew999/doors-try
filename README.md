@@ -20,14 +20,16 @@ GitHub's CI runs `mise run check` and `mise run test`, nothing else.
 
 ## The chat
 
-The chat (a button in the page's corner) talks to Claude Haiku 5.5. Put your key in the keychain once per machine:
+The chat (a button in the page's corner) talks to Claude Haiku 5.5, one of two ways:
 
-```sh
-fnox set ANTHROPIC_API_KEY
-```
+- **Your Claude subscription, through [Claude Code](https://code.claude.com).** If `claude` is installed and signed
+  in, each chat turn runs `claude -p` on this machine (`claudecode/`). There's nothing to set up and no API key.
+  Anthropic allows a subscription only for your own use, so the site listens on this machine only (127.0.0.1). Don't
+  serve it to other people this way.
+- **An API key.** `fnox set ANTHROPIC_API_KEY` puts one in the keychain once per machine, and `mise run dev` and
+  `mise run test` take it from there (`fnox.toml`). With a key set, it is used instead of Claude Code.
 
-`mise run dev` and `mise run test` take it from there (`fnox.toml`); it is never in the repo or your shell. Without it
-the site runs with no chat, and `TestAgent` is skipped, as in CI.
+With neither, the site runs with no chat and `TestAgent` is skipped, as in CI.
 
 Then ask it, on the home page: "press Add three times", "what does the counter say?", or "set the counter to 10".
 
@@ -42,14 +44,16 @@ CI) fails if they don't match. Editors: the [GoX extension for VS Code](https://
 
 ## What's where
 
-- `main.go`: starts the server and picks the AI. `newApp()` is the whole site, which the tests serve too.
+- `main.go`: starts the server and picks the AI (`provider()`). `newApp()` is the whole site, which the tests serve too.
 - `app.gox`: the page shell: head, menu, pages, footer, chat.
 - `segments/root/`: the pages (home, about) and the counter.
 - `components/`: menu, footer, not-found page.
 - `path/root.go`: the routes.
+- `claudecode/`: Neui's chat on Claude Code (`claude -p`): the conversation goes in as text, and the answer and
+  tool calls come back as JSON.
 - `assets/`: the stylesheet and favicon, built into the program.
 - `main_test.go`: opens the site in Chrome. `TestCounter` clicks Add twice and waits for 2; `TestChat` opens the
-  chat; `TestAgent` asks Claude to set the counter to 10 and waits for 10.
+  chat; `TestAgent` asks Claude to set the counter to 10 and waits for 10 (about 12 s through Claude Code).
 - `mise.toml`, `mise.lock`: the tools and tasks. `fnox.toml`: the one secret.
 
 ## Versions
