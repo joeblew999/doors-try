@@ -48,11 +48,15 @@ How to do it, decided 2026-11-29 after checking Cloudflare's documentation. Four
    `/~/` address and expect `DYNAMIC`.
 3. **The settings that are left are set with `cf`, Cloudflare's own command line, from mise tasks.** `cf` is the
    Cloudflare tool across the owner's repos ([mise-cloudflare](https://github.com/joeblew999/mise-cloudflare) pins
-   and drives it), with wrangler for Workers; `cloudflared` runs the tunnel. No Terraform: it would be a second tool
-   for the same job, with a state file to keep. `cf` has a command for each thing here: `cf tunnels create`,
+   and drives it), with wrangler for Workers; `cloudflared` runs the tunnel. No Terraform: it can set all of this, and Cloudflare's provider is well kept, but it would
+   be a second tool with a state file holding the tunnel's secret, and Fly's own Terraform provider is archived, so
+   it would cover only half the deploy. `cf` has a command for each thing here: `cf tunnels create`,
    `cf tunnels token get`, `cf tunnels config update` (hostname to port), `cf dns records create`,
    `cf zero-trust access applications create`, `cf rulesets rules create` (rate limiting, script injection off).
    A task takes an app's hostname and whether it is internal or public, and is safe to run again.
+   Cloudflare keeps one set of rules of each kind per domain (rate limiting, cache, configuration), shared by every
+   app on it. So a task adds or updates its own named rule (`cf rulesets rules create`, `update`) and never replaces
+   the set, or one app's deploy would wipe another's rules.
 4. **Workers only for what a container can't do.** A Worker on the same hostname owns `/api/*`, webhooks and cached
    public pages. Not a Worker in front of everything: a Doors page re-opens its connection every 15 seconds, so each
    open tab would cost about 5,760 Worker requests a day for nothing.
