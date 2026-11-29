@@ -10,6 +10,9 @@ Projects live in `$SRC`, which is `<GOPATH>/src/github.com`.
 | `mise run build <project>` | Builds the app, to check it builds | `gen` |
 | `mise run run <project>` | Runs the app, started with `claudecode` and the project's settings (`projects/*.env`), so its AI runs on Claude Code | `gen`, `claudecode` |
 | `mise run dev <project>` | `run` under `mise watch`: again on each saved `.gox`, `.go` or web file, but not the generated `.x.go` | `load` |
+| `mise run pack <project>` | Builds the project's container image for a server (linux/amd64), with its own `Dockerfile` or `projects/Dockerfile` | `gen` |
+| `mise run up <project>` | Runs that image on http://localhost:8080, with a volume at `/data` | `pack` |
+| `mise run down <project>` | Stops that container | |
 | `mise run list` | The projects in `$SRC` whose `go.mod` requires a doors-dev module | |
 | `mise run unload <project>` | Removes the clone, unless it has changes or commits not pushed | |
 | `mise run claudecode` | Builds `cmd/claudecode` into `.bin/`, when its source changed | |

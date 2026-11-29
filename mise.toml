@@ -12,6 +12,8 @@
 go = "1.27.4"
 # Runs a task again when files change: mise watch, in dev.
 watchexec = "2.5.1"
+# Fly's command line, for running a project's container on Fly.
+flyctl = "0.5.19"
 
 [env]
 SRC = { value = "{{ exec(command='go env GOPATH') }}/src/github.com", tools = true }
@@ -47,6 +49,23 @@ description = "Run a project's app, and again each time you save a .gox, .go or 
 usage = 'arg "<project>" help="owner/repo, then the app folder if it is not the repo root"'
 depends = ["load {{usage.project}}"]
 run = 'mise watch run --restart --watch "$SRC/{{usage.project}}" --exts gox,go,mod,css,js,ts,html,svg,png --ignore "*.x.go" -- {{usage.project}}'
+
+[tasks.pack]
+description = "Build a project's container image, as a server runs it (linux/amd64), with its own Dockerfile or projects/Dockerfile"
+usage = 'arg "<project>" help="owner/repo, then the app folder if it is not the repo root"'
+depends = ["gen {{usage.project}}"]
+run = 'p={{usage.project}}; d="$SRC/$(echo $p | cut -d/ -f1-2)"; f="$d/Dockerfile"; [ -f "$f" ] || f="{{config_root}}/projects/Dockerfile"; docker build --platform linux/amd64 -t "doors-try/$(basename $p)" -f "$f" --build-arg PKG="./$(echo $p | cut -d/ -f3-)" "$d"'
+
+[tasks.up]
+description = "Run a project's container image on http://localhost:8080, with a volume at /data"
+usage = 'arg "<project>" help="owner/repo, then the app folder if it is not the repo root"'
+depends = ["pack {{usage.project}}"]
+run = 'n=$(basename {{usage.project}}); docker rm -f "doors-try-$n" >/dev/null 2>&1; docker run -d --platform linux/amd64 --name "doors-try-$n" -p 8080:8080 -e PORT=8080 -v "doors-try-$n:/data" "doors-try/$n" >/dev/null && echo "$n is up: http://localhost:8080 (logs: docker logs -f doors-try-$n)"'
+
+[tasks.down]
+description = "Stop a project's container"
+usage = 'arg "<project>" help="owner/repo, then the app folder if it is not the repo root"'
+run = 'docker rm -f "doors-try-$(basename {{usage.project}})"'
 
 [tasks.list]
 description = "The Doors projects in the Go workspace"

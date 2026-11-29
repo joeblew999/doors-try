@@ -13,14 +13,16 @@ time you save, and puts an app's AI on your Claude subscription. It never change
 - [Getting started](getting-started.md): from nothing to a running project you are editing.
 - [Tasks](tasks.md): every `mise run` task.
 - [The chat](chat.md): how an app's AI runs on Claude Code, and how fast it is.
+- [Deploying](deploy.md): one container on Fly behind Cloudflare, built and tried locally first; what is done and what is to do.
 - [Rules](rules.md): the working rules for this repo.
 
 ## What is where
 
 | Name | Where | What it is |
 |---|---|---|
-| The tasks | `mise.toml` | The whole workbench: `load`, `gen`, `build`, `run`, `dev`, `list`, `unload` ([Tasks](tasks.md)) |
-| The tools | `mise.toml`, `mise.lock` | Go and watchexec, pinned. A project's gox is the version its own `go.mod` requires |
+| The tasks | `mise.toml` | The whole workbench: `load`, `gen`, `build`, `run`, `dev`, `pack`, `up`, `down`, `list`, `unload` ([Tasks](tasks.md)) |
+| The tools | `mise.toml`, `mise.lock` | Go, watchexec and flyctl, pinned. A project's gox is the version its own `go.mod` requires |
+| The default image | `projects/Dockerfile` | How any Doors app becomes a container, for a project with no Dockerfile of its own ([Deploying](deploy.md)) |
 | A project | `<GOPATH>/src/github.com/<owner>/<repo>` | A clone of its GitHub repo, next to all your other repos; not part of this repo |
 | claudecode | `cmd/claudecode`, `internal/claudecode` | Serves Claude Code as an OpenAI-style server, so an app's AI needs no API key ([The chat](chat.md)) |
 | A project's settings | `projects/default.env`, `projects/<owner>/<repo>.env` | Which of an app's settings get the chat server's address ([The chat](chat.md)) |
