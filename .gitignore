@@ -1,8 +1,3 @@
 .DS_Store
 # claudecode, built by mise run claudecode
 .bin/
-# Yours, not the repo's: your hostnames, and OpenTofu's state, plans and downloads (docs/deploy.md)
-infra/apps.auto.tfvars
-infra/terraform.tfstate*
-infra/*.tfplan
-infra/.terraform/

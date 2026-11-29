@@ -13,10 +13,12 @@ Projects live in `$SRC`, which is `<GOPATH>/src/github.com`.
 | `mise run pack <project>` | Builds the project's container image for a server (linux/amd64), with its own `Dockerfile` or `projects/Dockerfile` | `gen` |
 | `mise run up <project>` | Runs that image on http://localhost:8080, with a volume at `/data` | `pack` |
 | `mise run down <project>` | Stops that container | |
-| `mise run infra:plan` | Shows what `infra/` would change on Cloudflare, and keeps that plan | |
-| `mise run infra:apply` | Makes the changes the plan showed, and only those | `infra:plan`, by hand |
+| `mise run cloudflare:login` | This repo's own cf login, once on a machine: a link and a code to approve. No token is made | |
+| `mise run cloudflare` | Shows what Cloudflare has for the apps: hostnames, DNS records, rules. Exits 1 if something is out of line | `cloudflare:login`, once |
+| `mise run cloudflare:add <app> <hostname>` | Puts an app at a hostname: the tunnel's route, the DNS record, the rules. `-n` first only shows | `cloudflare:login`, once |
+| `mise run cloudflare:remove <hostname>` | Takes a hostname off again. `-n` first only shows | `cloudflare:login`, once |
 | `mise run tunnel` | Runs the tunnel's connector here, so containers `up` started answer at their real hostnames | |
-| `mise run deploy:tunnel` | Runs the tunnel's connector on Fly, as `doors-try-tunnel` | `infra:apply`, by hand |
+| `mise run deploy:tunnel` | Runs the tunnel's connector on Fly, as `doors-try-tunnel`, with the tunnel's token from `cf` | `cloudflare:add`, once |
 | `mise run deploy <project>` | Runs the project's container on Fly, as `doors-try-<app>`: one machine, a volume, no public address | `pack` |
 | `mise run deploy:check <address>` | Proves the page is not cached and its scripts and styles are | |
 | `mise run list` | The projects in `$SRC` whose `go.mod` requires a doors-dev module | |
