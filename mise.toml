@@ -12,6 +12,10 @@
 go = "1.27.4"
 # Runs a task again when files change: mise watch, in dev.
 watchexec = "2.5.1"
+# OpenTofu, the open-source Terraform: sets up Cloudflare for a deployed project from infra/, and shows the changes first.
+opentofu = "1.13.10"
+# Hands OpenTofu the Cloudflare token and the key of its state file from the system's keychain (fnox.toml).
+"github:jdx/fnox" = "1.50.0"
 # Fly's command line, for running a project's container on Fly.
 flyctl = "0.5.19"
 
@@ -57,15 +61,32 @@ depends = ["gen {{usage.project}}"]
 run = 'p={{usage.project}}; d="$SRC/$(echo $p | cut -d/ -f1-2)"; f="$d/Dockerfile"; [ -f "$f" ] || f="{{config_root}}/projects/Dockerfile"; docker build --platform linux/amd64 -t "doors-try/$(basename $p)" -f "$f" --build-arg PKG="./$(echo $p | cut -d/ -f3-)" "$d"'
 
 [tasks.up]
-description = "Run a project's container image on http://localhost:8080, with a volume at /data"
+description = "Run a project's container image on http://localhost:8080, named as on Fly (doors-try-<app>.internal), with a volume at /data"
 usage = 'arg "<project>" help="owner/repo, then the app folder if it is not the repo root"'
 depends = ["pack {{usage.project}}"]
-run = 'n=$(basename {{usage.project}}); docker rm -f "doors-try-$n" >/dev/null 2>&1; docker run -d --platform linux/amd64 --name "doors-try-$n" -p 8080:8080 -e PORT=8080 -v "doors-try-$n:/data" "doors-try/$n" >/dev/null && echo "$n is up: http://localhost:8080 (logs: docker logs -f doors-try-$n)"'
+run = 'n=$(basename {{usage.project}}); docker network create doors-try >/dev/null 2>&1 || true; docker rm -f "doors-try-$n" >/dev/null 2>&1 || true; docker run -d --platform linux/amd64 --name "doors-try-$n" --network doors-try --network-alias "doors-try-$n.internal" -p 8080:8080 -e PORT=8080 -v "doors-try-$n:/data" "doors-try/$n" >/dev/null && echo "$n is up: http://localhost:8080 (logs: docker logs -f doors-try-$n)"'
 
 [tasks.down]
 description = "Stop a project's container"
 usage = 'arg "<project>" help="owner/repo, then the app folder if it is not the repo root"'
 run = 'docker rm -f "doors-try-$(basename {{usage.project}})"'
+
+[tasks."infra:plan"]
+description = "Show what infra/ would change on Cloudflare, and keep that plan for infra:apply"
+run = "fnox exec -- tofu -chdir=infra plan -input=false -out=plan.tfplan"
+
+[tasks."infra:apply"]
+description = "Make the changes infra:plan showed, and only those"
+run = "fnox exec -- tofu -chdir=infra apply -input=false plan.tfplan && rm -f infra/plan.tfplan"
+
+[tasks."deploy:check"]
+description = "Prove what Cloudflare does with a deployed app: the page not cached, its scripts and styles cached"
+usage = 'arg "<address>" help="the app, such as https://app.example.com"'
+run = "go run ./cmd/deploycheck {{usage.address}}"
+
+[tasks.tunnel]
+description = "Run the tunnel's connector here, so the containers `up` started answer at their real hostnames"
+run = 'docker network create doors-try >/dev/null 2>&1 || true; docker rm -f doors-try-tunnel >/dev/null 2>&1 || true; TUNNEL_TOKEN=$(fnox exec -- tofu -chdir=infra output -raw tunnel_token) docker run -d --name doors-try-tunnel --network doors-try -e TUNNEL_TOKEN cloudflare/cloudflared:2026.11.2 tunnel --no-autoupdate run >/dev/null && echo "the tunnel is connected from this machine (stop: docker rm -f doors-try-tunnel)"'
 
 [tasks.list]
 description = "The Doors projects in the Go workspace"

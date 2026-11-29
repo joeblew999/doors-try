@@ -42,6 +42,47 @@ checksum_source = "mise-versions"
 url = "https://github.com/superfly/flyctl/releases/download/v0.5.19/flyctl_0.5.19_Windows_x86_64.zip"
 url_api = "https://api.github.com/repos/superfly/flyctl/releases/assets/797330886"
 
+[[tools."github:jdx/fnox"]]
+version = "1.50.0"
+backend = "github:jdx/fnox"
+specifiers = ["1.50.0"]
+
+[tools."github:jdx/fnox"."platforms.linux-arm64"]
+checksum = "sha256:605b3f5fdd8cf4806d7be63ca4ef52c6fa26d86ac7c97a04a3263daf990233dd"
+url = "https://github.com/jdx/fnox/releases/download/v1.50.0/fnox-aarch64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/jdx/fnox/releases/assets/762180636"
+provenance = "github-attestations"
+
+[tools."github:jdx/fnox"."platforms.linux-x64"]
+checksum = "sha256:f08da606e120c676fc3a4f3def970a4ade82e3857841a3961afbdd337a88e30b"
+url = "https://github.com/jdx/fnox/releases/download/v1.50.0/fnox-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/jdx/fnox/releases/assets/762180807"
+provenance = "github-attestations"
+
+[tools."github:jdx/fnox"."platforms.macos-arm64"]
+checksum = "sha256:cf8301a5355c3249284b4102c871b0c4b5e5924cd7b61397f7539f4328041eff"
+url = "https://github.com/jdx/fnox/releases/download/v1.50.0/fnox-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/jdx/fnox/releases/assets/762180647"
+provenance = "github-attestations"
+
+[tools."github:jdx/fnox"."platforms.macos-x64"]
+checksum = "sha256:76bd810eaecdce2e02fcbe51deda070e72dcf85c216d746512c469f4012e7f72"
+url = "https://github.com/jdx/fnox/releases/download/v1.50.0/fnox-x86_64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/jdx/fnox/releases/assets/762180762"
+provenance = "github-attestations"
+
+[tools."github:jdx/fnox"."platforms.windows-arm64"]
+checksum = "sha256:d7cb1ea29de4935995db0672e123a236f39ae2588f3f827ebf62d5728b11b2d2"
+url = "https://github.com/jdx/fnox/releases/download/v1.50.0/fnox-aarch64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/jdx/fnox/releases/assets/762180637"
+provenance = "github-attestations"
+
+[tools."github:jdx/fnox"."platforms.windows-x64"]
+checksum = "sha256:14ddd4b9d97274e5ec725ff98fbf3145291c94d21ef40c6ffa224900ad6d15e6"
+url = "https://github.com/jdx/fnox/releases/download/v1.50.0/fnox-x86_64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/jdx/fnox/releases/assets/762180783"
+provenance = "github-attestations"
+
 [[tools.go]]
 version = "1.27.4"
 backend = "core:go"
@@ -70,6 +111,46 @@ url = "https://dl.google.com/go/go1.27.4.windows-arm64.zip"
 [tools.go."platforms.windows-x64"]
 checksum = "sha256:178ab98950ac69ab25069307dc6ade79f3816e414cce95b4da166a115cde1e7e"
 url = "https://dl.google.com/go/go1.27.4.windows-amd64.zip"
+
+[[tools.opentofu]]
+version = "1.13.10"
+backend = "aqua:opentofu/opentofu"
+specifiers = ["1.13.10"]
+
+[tools.opentofu."platforms.linux-arm64"]
+checksum = "sha256:9dcdabf93c5209feaa35a7bb6d41f4d71b0880c4c4dfaf275d612f5b6facc28a"
+checksum_source = "mise-versions"
+url = "https://github.com/opentofu/opentofu/releases/download/v1.13.10/tofu_1.13.10_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/opentofu/opentofu/releases/assets/784195569"
+
+[tools.opentofu."platforms.linux-x64"]
+checksum = "sha256:f606b6117ee03177374806d56d580bde7b512aff69f86d2b9f3148dced4ca375"
+checksum_source = "mise-versions"
+url = "https://github.com/opentofu/opentofu/releases/download/v1.13.10/tofu_1.13.10_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/opentofu/opentofu/releases/assets/784195222"
+
+[tools.opentofu."platforms.macos-arm64"]
+checksum = "sha256:72d39c8492f04bb0fb1642615ad29fdfe35e6a344bd2ad425c5bc8559e7e2b61"
+url = "https://github.com/opentofu/opentofu/releases/download/v1.13.10/tofu_1.13.10_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/opentofu/opentofu/releases/assets/784193904"
+
+[tools.opentofu."platforms.macos-x64"]
+checksum = "sha256:996b3a4ea0c531e4bfc6cf7d4a819417ac119b88646dbf2a855ca8e2518b575f"
+checksum_source = "mise-versions"
+url = "https://github.com/opentofu/opentofu/releases/download/v1.13.10/tofu_1.13.10_darwin_amd64.tar.gz"
+url_api = "https://api.github.com/repos/opentofu/opentofu/releases/assets/784193908"
+
+[tools.opentofu."platforms.windows-arm64"]
+checksum = "sha256:943f81ab34ccf0245dc3fbf52eebbacd7fed7fec0ce5078376ffe4ec21d57f6c"
+checksum_source = "mise-versions"
+url = "https://github.com/opentofu/opentofu/releases/download/v1.13.10/tofu_1.13.10_windows_amd64.tar.gz"
+url_api = "https://api.github.com/repos/opentofu/opentofu/releases/assets/784196040"
+
+[tools.opentofu."platforms.windows-x64"]
+checksum = "sha256:943f81ab34ccf0245dc3fbf52eebbacd7fed7fec0ce5078376ffe4ec21d57f6c"
+checksum_source = "mise-versions"
+url = "https://github.com/opentofu/opentofu/releases/download/v1.13.10/tofu_1.13.10_windows_amd64.tar.gz"
+url_api = "https://api.github.com/repos/opentofu/opentofu/releases/assets/784196040"
 
 [[tools.watchexec]]
 version = "2.5.1"

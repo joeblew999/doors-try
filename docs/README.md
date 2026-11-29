@@ -20,11 +20,14 @@ time you save, and puts an app's AI on your Claude subscription. It never change
 
 | Name | Where | What it is |
 |---|---|---|
-| The tasks | `mise.toml` | The whole workbench: `load`, `gen`, `build`, `run`, `dev`, `pack`, `up`, `down`, `list`, `unload` ([Tasks](tasks.md)) |
-| The tools | `mise.toml`, `mise.lock` | Go, watchexec and flyctl, pinned. A project's gox is the version its own `go.mod` requires |
+| The tasks | `mise.toml` | The whole workbench: `load`, `gen`, `build`, `run`, `dev`, `pack`, `up`, `down`, `infra:plan`, `infra:apply`, `tunnel`, `deploy:check`, `list`, `unload` ([Tasks](tasks.md)) |
+| The tools | `mise.toml`, `mise.lock` | Go, watchexec, flyctl, OpenTofu and fnox, pinned. A project's gox is the version its own `go.mod` requires |
 | The default image | `projects/Dockerfile` | How any Doors app becomes a container, for a project with no Dockerfile of its own ([Deploying](deploy.md)) |
 | A project | `<GOPATH>/src/github.com/<owner>/<repo>` | A clone of its GitHub repo, next to all your other repos; not part of this repo |
 | claudecode | `cmd/claudecode`, `internal/claudecode` | Serves Claude Code as an OpenAI-style server, so an app's AI needs no API key ([The chat](chat.md)) |
 | A project's settings | `projects/default.env`, `projects/<owner>/<repo>.env` | Which of an app's settings get the chat server's address ([The chat](chat.md)) |
 | Its build | `.bin/claudecode` | Built by the `claudecode` task when its source changes; not committed |
+| Cloudflare, as code | `infra/` | The tunnel, each app's hostname and the rules, set up by OpenTofu ([Deploying](deploy.md)). `infra/apps.auto.tfvars` and the state file are yours and not committed |
+| The deploy check | `cmd/deploycheck` | Proves from outside what Cloudflare caches and what it doesn't |
+| The secrets | `fnox.toml` | Names of the keychain entries deploying needs; no values |
 | CI | `.github/workflows/ci.yml` | Runs `mise run check`, then `mise run build doors-dev/doors-starter` |

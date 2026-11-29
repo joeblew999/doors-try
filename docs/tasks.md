@@ -13,6 +13,10 @@ Projects live in `$SRC`, which is `<GOPATH>/src/github.com`.
 | `mise run pack <project>` | Builds the project's container image for a server (linux/amd64), with its own `Dockerfile` or `projects/Dockerfile` | `gen` |
 | `mise run up <project>` | Runs that image on http://localhost:8080, with a volume at `/data` | `pack` |
 | `mise run down <project>` | Stops that container | |
+| `mise run infra:plan` | Shows what `infra/` would change on Cloudflare, and keeps that plan | |
+| `mise run infra:apply` | Makes the changes the plan showed, and only those | `infra:plan`, by hand |
+| `mise run tunnel` | Runs the tunnel's connector here, so containers `up` started answer at their real hostnames | |
+| `mise run deploy:check <address>` | Proves the page is not cached and its scripts and styles are | |
 | `mise run list` | The projects in `$SRC` whose `go.mod` requires a doors-dev module | |
 | `mise run unload <project>` | Removes the clone, unless it has changes or commits not pushed | |
 | `mise run claudecode` | Builds `cmd/claudecode` into `.bin/`, when its source changed | |
