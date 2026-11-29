@@ -35,32 +35,41 @@ real API key. Your subscription is for your own machine only ([The chat](chat.md
 
 ## Cloudflare in front: to do, all of it
 
-The account's domains are on the Free plan, which has everything here. Each item becomes part of one task,
-`mise run cloudflare <project> <hostname>`, so no app is deployed without them.
+How to do it, decided 2026-11-29 after checking Cloudflare's documentation. Four rules:
 
-- [ ] **Proxy and TLS.** A proxied DNS record for the hostname, pointing at the Fly app; HTTPS and HTTP/3 on.
-- [ ] **Cache the static files.** Doors gives scripts, styles and images content-hashed addresses with long cache
-      lifetimes; a cache rule makes sure Cloudflare keeps them at the edge.
-- [ ] **Never cache or buffer `/~/`.** Those paths carry each open page's live connection to the server. A rule
-      bypasses the cache for them.
-- [ ] **Don't cache the app's pages.** They are live and personal, and Doors sends them `no-cache`. No rule may
-      override that.
-- [ ] **Cache public pages.** Landing and other public pages served by plain Go handlers outside the Doors app, when
-      a project has them, marked cacheable by the project and kept by a rule.
-- [ ] **Script injection off.** Rocket Loader and email obfuscation rewrite pages and can break Doors' page script
-      and its content security policy.
-- [ ] **Rate limiting.** Doors has none of its own. A rule on sign-in and form posts.
-- [ ] **WAF and bot rules.** Cloudflare's managed rules, on.
-- [ ] **Only Cloudflare reaches the server.** A Cloudflare Tunnel, or Fly's private address, so the app can't be
-      reached around the proxy.
-- [ ] **Access, for an internal tool.** Cloudflare's sign-in in front of the whole app, so the app writes no login.
-- [ ] **Turnstile** on sign-up forms, for an app open to the public.
-- [ ] **R2** for uploads and for backups of the app's database.
-- [ ] **Workers on the same hostname.** A Worker owns the paths a Doors app has no answer for: a public API,
-      webhooks, cached public pages. The Doors app keeps the rest.
+1. **Connect with a Cloudflare Tunnel, not a public address.** `cloudflared` runs beside the app and dials out to
+   Cloudflare; a route maps the hostname to the app's port, and Cloudflare makes the DNS record. The server then has no
+   public address at all, so nothing reaches it around Cloudflare, and the Cloudflare side is the same whether the
+   container is on Fly, on a VPS, or on your Mac under Kiri.
+2. **Lean on Cloudflare's defaults, and prove them on every deploy.** By default Cloudflare caches files by their
+   extension (`.js`, `.css`, images, fonts), follows the app's own cache headers, and does not cache HTML, or
+   anything sent `no-cache` or with a cookie. That is already right for a Doors app, with no rules. So the work is a
+   check, not a rule: after a deploy, fetch a script twice and expect `cf-cache-status: HIT`, fetch a page and a
+   `/~/` address and expect `DYNAMIC`.
+3. **The settings that are left go in one file, applied by one tool, the same for every app.** Cloudflare's own
+   guidance is to keep tunnel, DNS, Access and rules as code with its Terraform provider, pinned. One small module
+   takes an app's hostname and whether it is internal or public.
+4. **Workers only for what a container can't do.** A Worker on the same hostname owns `/api/*`, webhooks and cached
+   public pages. Not a Worker in front of everything: a Doors page re-opens its connection every 15 seconds, so each
+   open tab would cost about 5,760 Worker requests a day for nothing.
 
-Not for a container: D1, KV and Queues are made for Workers. An app here keeps its data in SQLite on the volume, or
-in Postgres.
+The checklist, with how each is met:
+
+- [ ] **Proxy, TLS, HTTP/3, the DNS record**: the tunnel's route for the hostname.
+- [ ] **Only Cloudflare reaches the server**: the tunnel; the Fly app gets no public address.
+- [ ] **Static files cached**: Cloudflare's default. Proven by the deploy check.
+- [ ] **The app's pages not cached**: Cloudflare's default. Proven by the deploy check.
+- [ ] **`/~/` never cached**: Cloudflare's default. Proven by the deploy check.
+- [ ] **Public pages cached**: a cache rule for the paths a project says are public, when it has them. Free plan: 10 rules.
+- [ ] **Script injection off** (Rocket Loader, email obfuscation): a configuration rule for the hostname.
+- [ ] **Rate limiting**: the Free plan has one rule per domain, counted by IP over 10 seconds. So one rule for the
+      whole domain, on form posts, not one per app.
+- [ ] **WAF**: Cloudflare's free managed rules, which are on for every proxied hostname.
+- [ ] **Access, for an internal tool**: an Access application and policy for the hostname, checked at the tunnel, so
+      the app writes no login.
+- [ ] **Turnstile** on sign-up forms: in the app's code, for an app open to the public.
+- [ ] **R2** for uploads and backups of the database: in the app's settings.
+- [ ] **Workers on the same hostname**: routes for `/api/*` and the like, to Workers built with charter.
 
 ## What stays true whatever is in front
 
