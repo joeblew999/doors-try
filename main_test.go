@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http/httptest"
+	"os"
 	"testing"
 
 	"github.com/doors-dev/doors"
@@ -36,6 +37,28 @@ func TestChat(t *testing.T) {
 
 	page.MustElement(".nechat-launcher").MustClick()
 	page.MustElementR("body", "How can I help?")
+}
+
+// TestAgent asks the AI, in the chat, to set the counter to 10, and waits for the page to show 10. It needs a real
+// model, so it runs only when one is set as main.go's provider() reads it (GENERIC_URL or ANTHROPIC_API_KEY), and
+// is skipped otherwise, as in CI:
+//
+//	GENERIC_URL=http://localhost:11434/v1 GENERIC_MODEL=qwen3:8b GENERIC_CONTEXT=32768 go test -run TestAgent -v
+func TestAgent(t *testing.T) {
+	if os.Getenv("GENERIC_URL") == "" && os.Getenv("ANTHROPIC_API_KEY") == "" {
+		t.Skip("no AI set: GENERIC_URL or ANTHROPIC_API_KEY")
+	}
+	ai, err := provider()
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := open(t, ai)
+	page.MustElementR("body", "Click!")
+
+	page.MustElement(".nechat-launcher").MustClick()
+	page.MustElement(`textarea[aria-label="Message"]`).MustInput("Set the counter to 10.")
+	page.MustElement(`button[aria-label="Send"]:not([disabled])`).MustClick()
+	page.MustElementR("body", "Add 10")
 }
 
 // open serves the site and opens its home page in Google Chrome. Both close when the test ends.

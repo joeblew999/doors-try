@@ -53,6 +53,8 @@ here are written in plain Go instead, with `h/` (`h.El("button", doors.AClick{..
 - `h/`: writing HTML in plain Go.
 - `assets/`: the stylesheet and favicon, built into the program.
 - `main_test.go`: opens the site in Chrome. Clicks Add twice and waits for 2; with an AI set, opens the chat.
+  `TestAgent` asks the AI to set the counter to 10 and waits for 10; it runs only when an AI is set (skipped in CI):
+  `GENERIC_URL=http://localhost:11434/v1 GENERIC_MODEL=qwen3:8b GENERIC_CONTEXT=32768 go test -run TestAgent -v`
 
 ## Versions
 
