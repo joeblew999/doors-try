@@ -28,7 +28,7 @@ run = 'r=$(echo {{usage.project}} | cut -d/ -f1-2); [ -d "$SRC/$r" ] || git clon
 description = "Make a project's .x.go from its .gox, with the gox version its go.mod requires"
 usage = 'arg "<project>" help="owner/repo, then the app folder if it is not the repo root"'
 depends = ["load {{usage.project}}"]
-run = 'cd "$SRC/{{usage.project}}" && mise x "github:doors-dev/gox@$(go list -m github.com/doors-dev/gox | sed "s/.* v//")" -- gox gen ./...'
+run = 'cd "$SRC/{{usage.project}}" && g="github:doors-dev/gox@$(go list -m github.com/doors-dev/gox | sed "s/.* v//")" && mise install -q "$g" && x="$(mise where "$g")/gox" && chmod +x "$x" && "$x" gen .'
 
 [tasks.build]
 description = "Build a project's app, to check it builds"
