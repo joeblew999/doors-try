@@ -1,27 +1,64 @@
-# Everything this repo is built with, at these versions, on every machine and in CI: mise install. mise.lock says
-# what each download must be. CI runs only these tasks.
+# doors-try is a workbench for any project built on doors-dev's stack (Doors, GoX, Neui). Each project is its own
+# GitHub repo, cloned where all your repos live, the Go workspace: <GOPATH>/src/github.com/<owner>/<repo>.
 #
-# Go is pinned here, not by go.mod: go.mod's go line is only the oldest Go the code builds with.
+#	mise run dev doors-dev/doors-starter                               runs it, and again each time you save
+#	mise run dev doors-dev/neui/examples/business-systems/backoffice   an app in a folder of a repo
+#	mise run list                                                      the Doors projects you have
+#	mise run unload doors-dev/doors-starter                            removes it, if nothing in it is unpushed
+#
+# A project is owner/repo, then the app's folder when it isn't the repo's root.
+
 [tools]
 go = "1.27.4"
-# GoX's program: gox gen makes each .gox page's .x.go, gox fmt formats both. Its releases are built for every system.
+# GoX's program, for this repo's own pages; a project's pages use the gox version its go.mod requires (gen).
 "github:doors-dev/gox" = "0.4.0"
 # Keeps ANTHROPIC_API_KEY (fnox.toml) in the system's keychain, out of the shell and the repo.
 "github:jdx/fnox" = "1.50.0"
-# Runs the site in the background while you're in this folder (pitchfork.toml). No Windows build.
-"github:jdx/pitchfork" = { version = "2.36.0", os = ["macos", "linux"] }
+# Runs a task again when files change: mise watch, in dev.
+watchexec = "2.5.1"
+
+[env]
+SRC = { value = "{{ exec(command='go env GOPATH') }}/src/github.com", tools = true }
 
 [settings]
 lockfile_platforms = ["linux-x64", "linux-arm64", "macos-arm64", "macos-x64", "windows-x64", "windows-arm64"]
 
+[tasks.load]
+description = "Clone a project into the Go workspace, unless it is there already"
+usage = 'arg "<project>" help="owner/repo, then the app folder if it is not the repo root"'
+run = 'r=$(echo {{usage.project}} | cut -d/ -f1-2); [ -d "$SRC/$r" ] || git clone https://github.com/$r "$SRC/$r"'
+
 [tasks.gen]
-description = "Format the .gox pages and make their .x.go again: run after changing a .gox"
-run = "gox fmt ./... && gox gen ./..."
+description = "Make a project's .x.go from its .gox, with the gox version its go.mod requires"
+usage = 'arg "<project>" help="owner/repo, then the app folder if it is not the repo root"'
+depends = ["load {{usage.project}}"]
+run = 'cd "$SRC/{{usage.project}}" && mise x "github:doors-dev/gox@$(go list -m github.com/doors-dev/gox | sed "s/.* v//")" -- gox gen ./...'
+
+[tasks.run]
+description = "Run a project's app"
+usage = 'arg "<project>" help="owner/repo, then the app folder if it is not the repo root"'
+depends = ["gen {{usage.project}}"]
+run = 'cd "$SRC/{{usage.project}}" && exec go run .'
+
+[tasks.dev]
+description = "Run a project's app, and again each time you save a .gox, .go or web file"
+usage = 'arg "<project>" help="owner/repo, then the app folder if it is not the repo root"'
+depends = ["load {{usage.project}}"]
+run = 'mise watch run --restart --watch "$SRC/{{usage.project}}" --exts gox,go,mod,css,js,ts,html,svg,png --ignore "*.x.go" -- {{usage.project}}'
+
+[tasks.list]
+description = "The Doors projects in the Go workspace"
+run = 'for m in "$SRC"/*/*/go.mod; do grep -q github.com/doors-dev/ "$m" && dirname "${m#$SRC/}"; done'
+
+[tasks.unload]
+description = "Remove a project's clone, unless it has changes or commits not pushed"
+usage = 'arg "<project>" help="owner/repo"'
+run = 'd="$SRC/$(echo {{usage.project}} | cut -d/ -f1-2)"; cd "$d" && [ -z "$(git status --porcelain)$(git log --branches --not --remotes --oneline)" ] && rm -rf "$d" && echo "removed $d" || echo "$d has changes or commits not pushed: left as it is"'
 
 [tasks.check]
-description = "Every .x.go matches its .gox, everything is formatted, go vet is clean"
+description = "This repo: every .x.go matches its .gox, everything is formatted, go vet is clean"
 run = "gox gen -check ./... && gox fmt -check ./... && go vet ./..."
 
 [tasks.test]
-description = "TestAgent, in a browser: needs Claude Code or ANTHROPIC_API_KEY, else it is skipped"
+description = "This repo: TestAgent, in a browser; needs Claude Code or ANTHROPIC_API_KEY, else it is skipped"
 run = "fnox exec -- go test ./..."
