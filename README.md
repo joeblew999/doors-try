@@ -21,8 +21,11 @@ the one before (`depends`):
   an open page shows the change by itself, about 3 s later.
 
 A Neui app gets its chat on your Claude subscription through Claude Code, with no change to its code: `run` starts it
-with [neui-claudecode](https://github.com/joeblew999/neui-claudecode), which serves Claude Code as an OpenAI-style
-server and points the app's `GENERIC_URL` at it. For your own use only. A provider you set yourself
-(`ANTHROPIC_API_KEY`, `GENERIC_URL`, ...) wins.
+with `claudecode` (built from `cmd/claudecode` by the `claudecode` task), which serves Claude Code (`claude -p`) as an
+OpenAI-style server on a free port and points the app's `GENERIC_URL` at it. For your own use only: it listens on
+127.0.0.1. A provider you set yourself (`ANTHROPIC_API_KEY`, `GENERIC_URL`, ...) wins. The `claudecode` package is
+also a Neui provider an app can use directly: `claudecode.New("haiku", claude.Haiku55)`.
+
+`mise run check` vets and tests this repo's Go; the tests that ask Claude Code for real are skipped in CI.
 
 For Claude Code, [doors-skill](https://github.com/doors-dev/doors-skill) (`/doors`) knows Doors and GoX.

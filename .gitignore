@@ -1,1 +1,3 @@
 .DS_Store
+# claudecode, built by mise run claudecode
+.bin/

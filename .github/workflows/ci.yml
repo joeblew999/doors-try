@@ -1,4 +1,5 @@
-# The workbench's own tasks, as on your machine: load doors-dev's starter, generate its pages with its gox, build it.
+# The workbench's own tasks, as on your machine: this repo's Go, then doors-dev's starter loaded, generated with its
+# gox and built.
 name: CI
 
 on:
@@ -15,4 +16,5 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
+      - run: mise run check
       - run: mise run build doors-dev/doors-starter

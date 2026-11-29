@@ -12,8 +12,6 @@
 go = "1.27.4"
 # Runs a task again when files change: mise watch, in dev.
 watchexec = "2.5.1"
-# Gives a Neui app its chat on Claude Code, unchanged: run starts each app with it (GENERIC_URL).
-"go:github.com/joeblew999/neui-claudecode/cmd/neui-claudecode" = "0.3.0"
 
 [env]
 SRC = { value = "{{ exec(command='go env GOPATH') }}/src/github.com", tools = true }
@@ -41,8 +39,8 @@ run = 'cd "$SRC/{{usage.project}}" && go build -o /dev/null .'
 [tasks.run]
 description = "Run a project's app; a Neui app gets its chat on Claude Code, unless you set a provider"
 usage = 'arg "<project>" help="owner/repo, then the app folder if it is not the repo root"'
-depends = ["gen {{usage.project}}"]
-run = 'cd "$SRC/{{usage.project}}" && exec neui-claudecode run -- go run .'
+depends = ["gen {{usage.project}}", "claudecode"]
+run = 'cd "$SRC/{{usage.project}}" && exec "{{config_root}}/.bin/claudecode" run -- go run .'
 
 [tasks.dev]
 description = "Run a project's app, and again each time you save a .gox, .go or web file"
@@ -58,3 +56,13 @@ run = 'for m in "$SRC"/*/*/go.mod; do grep -q github.com/doors-dev/ "$m" && dirn
 description = "Remove a project's clone, unless it has changes or commits not pushed"
 usage = 'arg "<project>" help="owner/repo"'
 run = 'd="$SRC/$(echo {{usage.project}} | cut -d/ -f1-2)"; cd "$d" && [ -z "$(git status --porcelain)$(git log --branches --not --remotes --oneline)" ] && rm -rf "$d" && echo "removed $d" || echo "$d has changes or commits not pushed: left as it is"'
+
+[tasks.claudecode]
+description = "Build claudecode (cmd/claudecode), which gives a Neui app its chat on Claude Code through GENERIC_URL"
+sources = ["go.mod", "go.sum", "claudecode/*.go", "cmd/claudecode/*.go"]
+outputs = [".bin/claudecode"]
+run = "go build -o .bin/claudecode ./cmd/claudecode"
+
+[tasks.check]
+description = "This repo's Go: vet and tests (the ones that ask Claude Code are skipped in CI)"
+run = "go vet ./... && go test ./..."

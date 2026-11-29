@@ -31,11 +31,6 @@ url = "https://dl.google.com/go/go1.27.4.windows-arm64.zip"
 checksum = "sha256:178ab98950ac69ab25069307dc6ade79f3816e414cce95b4da166a115cde1e7e"
 url = "https://dl.google.com/go/go1.27.4.windows-amd64.zip"
 
-[[tools."go:github.com/joeblew999/neui-claudecode/cmd/neui-claudecode"]]
-version = "0.3.0"
-backend = "go:github.com/joeblew999/neui-claudecode/cmd/neui-claudecode"
-specifiers = ["0.3.0"]
-
 [[tools.watchexec]]
 version = "2.5.1"
 backend = "aqua:watchexec/watchexec"
