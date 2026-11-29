@@ -104,3 +104,51 @@ func TestClaude(t *testing.T) {
 		t.Fatalf("want set_counter with count 7, got %q %s", call.Name, call.Args)
 	}
 }
+
+// TestClaudeConversation runs two turns of one conversation, as Neui would send them, and checks the second reuses the
+// first one's claude: one session, two turns, and the count asked for each time. Skipped in CI.
+func TestClaudeConversation(t *testing.T) {
+	if os.Getenv("CI") != "" {
+		t.Skip("CI has no Claude Code")
+	}
+	p, err := New("haiku", claude.Haiku55)
+	if err != nil {
+		t.Skip(err)
+	}
+	ask := func(msgs []api.Message) api.EventTool {
+		t.Helper()
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		defer cancel()
+		var call api.EventTool
+		for e := range p.Stream(ctx, api.Request{System: "You run a page with a counter.", Tools: []api.Tool{setCounter}, Messages: msgs}) {
+			switch e := e.(type) {
+			case api.EventTool:
+				call = e
+			case api.EventErr:
+				t.Fatal(e.Err)
+			}
+		}
+		return call
+	}
+	msgs := []api.Message{{Role: api.RoleUser, Content: api.Contents{api.ContentText{Text: "Set the counter to 7."}}}}
+	first := ask(msgs)
+	if first.Name != "set_counter" || !strings.Contains(first.Args, "7") {
+		t.Fatalf("first turn: %+v", first)
+	}
+	msgs = append(msgs,
+		api.Message{Role: api.RoleAssistant, Content: api.Contents{api.ContentToolUse{ID: first.ID, Name: first.Name, Input: json.RawMessage(first.Args)}}},
+		api.Message{Role: api.RoleUser, Content: api.Contents{
+			api.ContentToolResult{ID: first.ID, Content: api.UserContents{api.ContentText{Text: `{"count":7}`}}},
+			api.ContentText{Text: "Now set it to 9."},
+		}},
+	)
+	second := ask(msgs)
+	if second.Name != "set_counter" || !strings.Contains(second.Args, "9") {
+		t.Fatalf("second turn: %+v", second)
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if len(p.sessions) != 1 || p.sessions[0].turns != 2 {
+		t.Fatalf("want one session with two turns, got %d sessions", len(p.sessions))
+	}
+}

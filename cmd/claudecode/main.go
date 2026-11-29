@@ -83,6 +83,7 @@ func run(alias string, command []string) error {
 			if err != nil {
 				return err
 			}
+			p.Log = func(format string, args ...any) { fmt.Fprintf(os.Stderr, format+"\n", args...) }
 			go func() { _ = http.Serve(l, p.OpenAI()) }()
 			env = append(env,
 				"GENERIC_URL=http://"+l.Addr().String()+"/v1",
